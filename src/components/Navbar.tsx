@@ -1,0 +1,151 @@
+import { useEffect, useState } from 'react';
+import { Menu, X } from 'lucide-react';
+import { filmConfig } from '../config/filmConfig';
+
+const NAV_ITEMS = [
+  { id: 'film', label: 'FİLM HAQQINDA' },
+  { id: 'trailer', label: 'TREYLER' },
+  { id: 'cast', label: 'AKTYOR HEYƏTİ' },
+  { id: 'gallery', label: 'KADR ARXASI' },
+  { id: 'premyera', label: 'PREMYERA' },
+];
+
+interface NavbarProps {
+  introActive: boolean;
+}
+
+export function Navbar({ introActive }: NavbarProps) {
+  const [scrolled, setScrolled] = useState(false);
+  const [activeId, setActiveId] = useState<string>('film');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 56);
+
+      const offsets = NAV_ITEMS.map((item) => {
+        const el = document.getElementById(item.id);
+        if (!el) return { id: item.id, top: Number.POSITIVE_INFINITY };
+        const rect = el.getBoundingClientRect();
+        return { id: item.id, top: Math.abs(rect.top - 160) };
+      });
+      offsets.sort((a, b) => a.top - b.top);
+      if (offsets[0] && offsets[0].top < window.innerHeight * 0.9) {
+        setActiveId(offsets[0].id);
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const scrollToSection = (id: string) => {
+    setMobileMenuOpen(false);
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  return (
+    <header
+      className={`fixed top-0 inset-x-0 z-40 transition-all duration-700 ${
+        scrolled && !introActive
+          ? 'bg-[#050506]/90 border-b border-white/8 py-4'
+          : 'bg-gradient-to-b from-[#050506]/75 to-transparent py-6'
+      }`}
+    >
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 flex items-center justify-between gap-8">
+        {/* Zone 1: Single wordmark */}
+        <a
+          href="#top"
+          onClick={(e) => {
+            e.preventDefault();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className="font-display text-xl sm:text-2xl font-medium tracking-[0.2em] text-[#F4EFE6] hover:text-[#E0C08B] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8A46B]"
+        >
+          {filmConfig.meta.title}
+        </a>
+
+        {/* Zone 2: Minimalist single-line editorial links */}
+        <nav aria-label="Əsas naviqasiya" className="hidden lg:flex items-center gap-8">
+          {NAV_ITEMS.map((item) => {
+            const isActive = activeId === item.id;
+            return (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection(item.id);
+                }}
+                className={`relative py-1.5 text-[11px] tracking-[0.22em] uppercase transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8A46B] ${
+                  isActive ? 'text-[#F4EFE6]' : 'text-[#A8A095] hover:text-[#F4EFE6]'
+                }`}
+              >
+                {item.label}
+                <span
+                  aria-hidden="true"
+                  className={`absolute left-0 right-0 -bottom-0.5 h-px bg-[#C8A46B] transition-transform duration-500 origin-left ${
+                    isActive ? 'scale-x-100' : 'scale-x-0'
+                  }`}
+                />
+              </a>
+            );
+          })}
+        </nav>
+
+        {/* Zone 3: Single minimal action */}
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => scrollToSection('premyera')}
+            className="hidden sm:inline-flex items-center justify-center min-h-[40px] px-5 py-2 text-[11px] tracking-[0.22em] uppercase font-medium text-[#E0C08B] hover:text-[#050506] border border-[#C8A46B]/45 hover:bg-[#C8A46B] transition-all duration-300 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8A46B]"
+          >
+            BİLET AL
+          </button>
+
+          <button
+            type="button"
+            aria-label={mobileMenuOpen ? 'Menyunu bağla' : 'Menyunu aç'}
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className="lg:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-[#F4EFE6] hover:text-[#C8A46B] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8A46B]"
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Drawer */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden bg-[#060608]/98 border-t border-white/10 px-6 py-8">
+          <nav aria-label="Mobil naviqasiya" className="flex flex-col gap-2">
+            {NAV_ITEMS.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection(item.id);
+                }}
+                className="min-h-[44px] flex items-center text-xs tracking-[0.24em] uppercase text-[#F4EFE6] hover:text-[#C8A46B] border-b border-white/6 transition-colors"
+              >
+                {item.label}
+              </a>
+            ))}
+            <button
+              type="button"
+              onClick={() => scrollToSection('premyera')}
+              className="mt-5 min-h-[44px] w-full text-xs tracking-[0.22em] uppercase font-medium text-[#050506] bg-[#C8A46B] hover:bg-[#E0C08B] transition-colors cursor-pointer"
+            >
+              BİLET AL
+            </button>
+          </nav>
+        </div>
+      )}
+    </header>
+  );
+}

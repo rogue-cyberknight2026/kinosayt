@@ -1,0 +1,6 @@
+{
+  "name": "SON İŞIQ — Rəsmi Film Saytı",
+  "description": "Müstəqil Azərbaycan filmi SON İŞIQ üçün rəsmi kinematoqrafik veb-təcrübə.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

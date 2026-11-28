@@ -21,11 +21,18 @@ export interface GalleryEntry {
  */
 export const filmConfig = {
   meta: {
-    label: 'Orijinal Azərbaycan Filmi',
+    label: 'Tezliklə Ekranlarda · Orijinal Azərbaycan Filmi',
     title: 'SON İŞIQ',
     tagline: 'İyirmi il əvvəl sönən mayak… bu qış yenidən yandı.',
     subTagline: 'Bəzi hekayələr qaranlıqdan heç vaxt çıxmır.',
     directorCredit: 'Kənan Vəliyevin Filmi',
+    imdbDisplay: 'IMDb 7.3',
+    imdbUrl: 'https://www.imdb.com/title/tt7095054/',
+    ageRating: '16+',
+    runtimeShort: '114 dəq',
+    genres: ['Sirr', 'Dram'],
+    heroSynopsis:
+      '2004-cü ilin qışında dənizə gedən üç nəfərdən yalnız ikisi qayıtdı. Köhnə sahil mayakında tapılan kinolent bütün şəhərin susduğu o gecəni yenidən oyadır.',
     releaseYear: '2027',
     productionCompany: 'Şirvan · Azərbaycan',
     contactEmail: 'press@sonishiqfilm.example',

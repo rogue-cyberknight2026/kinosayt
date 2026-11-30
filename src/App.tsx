@@ -3,6 +3,7 @@ import { MotionConfig } from 'motion/react';
 import { TheatreCurtainIntro } from './components/TheatreCurtainIntro';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
+import { MarqueeRibbon } from './components/MarqueeRibbon';
 import { FilmSynopsisSection } from './components/FilmSynopsisSection';
 import { TrailerSection } from './components/TrailerSection';
 import { TrailerModal } from './components/TrailerModal';
@@ -11,7 +12,7 @@ import { GallerySection } from './components/GallerySection';
 import { PremiereSection } from './components/PremiereSection';
 import { Footer } from './components/Footer';
 
-const INTRO_SESSION_KEY = 'son_ishiq_curtain_seen_v3';
+const INTRO_SESSION_KEY = 'ucurum_curtain_seen_v1';
 
 export default function App() {
   const [showIntro, setShowIntro] = useState<boolean>(() => {
@@ -60,6 +61,7 @@ export default function App() {
 
         <main>
           <HeroSection introDone={introDone} onWatchTrailer={() => setTrailerOpen(true)} />
+          <MarqueeRibbon />
           <FilmSynopsisSection />
           <TrailerSection onOpenTrailer={() => setTrailerOpen(true)} />
           <CastCrewSection />

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion, useScroll, useSpring } from 'motion/react';
 import { Menu, X } from 'lucide-react';
 import { filmConfig } from '../config/filmConfig';
 
@@ -18,6 +19,13 @@ export function Navbar({ introActive }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [activeId, setActiveId] = useState<string>('film');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 240,
+    damping: 32,
+    restDelta: 0.001,
+  });
 
   useEffect(() => {
     const onScroll = () => {
@@ -50,12 +58,19 @@ export function Navbar({ introActive }: NavbarProps) {
 
   return (
     <header
-      className={`fixed top-0 inset-x-0 z-40 transition-all duration-700 ${
+      className={`fixed top-0 inset-x-0 z-40 transition-all duration-500 ${
         scrolled && !introActive
-          ? 'bg-[#050506]/90 border-b border-white/8 py-4'
-          : 'bg-gradient-to-b from-[#050506]/75 to-transparent py-6'
+          ? 'bg-[#050506]/85 backdrop-blur-md border-b border-white/10 py-3.5'
+          : 'bg-gradient-to-b from-[#050506]/80 to-transparent py-5'
       }`}
     >
+      {/* Top hairline scroll progress bar */}
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleX: smoothProgress, transformOrigin: '0% 50%' }}
+        className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#68121F] via-[#C8A46B] to-[#E0C08B]"
+      />
+
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 flex items-center justify-between gap-8">
         {/* Zone 1: Single wordmark */}
         <a
@@ -121,7 +136,7 @@ export function Navbar({ introActive }: NavbarProps) {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-[#060608]/98 border-t border-white/10 px-6 py-8">
+        <div className="lg:hidden bg-[#060608]/98 backdrop-blur-md border-t border-white/10 px-6 py-8">
           <nav aria-label="Mobil naviqasiya" className="flex flex-col gap-2">
             {NAV_ITEMS.map((item) => (
               <a

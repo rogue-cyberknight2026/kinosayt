@@ -27,7 +27,7 @@ export function CinemaImage({
       >
         <Film className="w-7 h-7 text-[#C8A46B]/60 mb-2" aria-hidden="true" />
         <span className="font-display text-lg tracking-wider text-[#F3EDE2]/80">
-          {fallbackTitle || 'SON İŞIQ'}
+          {fallbackTitle || 'UÇURUM'}
         </span>
       </div>
     );

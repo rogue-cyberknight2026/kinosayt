@@ -119,6 +119,8 @@ export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
       } else if (e.key === ' ' && (e.target as HTMLElement)?.tagName !== 'BUTTON') {
         e.preventDefault();
         togglePlay();
+      } else if (e.key.toLowerCase() === 'f') {
+        toggleFullscreen();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -224,7 +226,7 @@ export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
             </div>
 
             {/* 2.39:1 Screening Frame */}
-            <div className="relative aspect-[16/9] sm:aspect-[2.39/1] w-full bg-[#030304] overflow-hidden flex items-center justify-center">
+            <div className="relative aspect-[16/9] sm:aspect-[2.39/1] w-full bg-[#030304] overflow-hidden flex items-center justify-center border border-white/10">
               {hasRealVideo ? (
                 <video
                   ref={videoRef}
@@ -247,10 +249,10 @@ export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={activeChapter.timeStart}
-                      initial={{ opacity: 0, scale: 1.06 }}
-                      animate={{ opacity: 0.78, scale: isPlaying ? 1.0 : 1.03 }}
+                      initial={{ opacity: 0, scale: 1.08 }}
+                      animate={{ opacity: 0.78, scale: isPlaying ? 1.0 : 1.04 }}
                       exit={{ opacity: 0 }}
-                      transition={{ duration: 1.4, ease: 'easeOut' }}
+                      transition={{ duration: 1.8, ease: 'easeOut' }}
                       className="absolute inset-0"
                     >
                       <CinemaImage
@@ -288,6 +290,31 @@ export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
                 </div>
               )}
             </div>
+
+            {/* Chapter Jump Strip (for teaser playback) */}
+            {!hasRealVideo && (
+              <div className="grid grid-cols-4 gap-2 pt-3">
+                {filmConfig.media.teaserChapters.map((chapter, idx) => {
+                  const isCurrent = activeChapter.timeStart === chapter.timeStart;
+                  return (
+                    <button
+                      key={chapter.intertitle}
+                      type="button"
+                      onClick={() => handleSeek(chapter.timeStart + 0.05)}
+                      className={`px-3 py-2 text-left border transition-colors cursor-pointer truncate ${
+                        isCurrent
+                          ? 'border-[#C8A46B]/60 bg-[#0D0D11] text-[#E0C08B]'
+                          : 'border-white/8 bg-[#050506] text-[#A8A095] hover:border-white/20 hover:text-[#F4EFE6]'
+                      }`}
+                    >
+                      <span className="font-mono text-[10px] tracking-[0.16em] block tabular-nums">
+                        {String(idx + 1).padStart(2, '0')} · {chapter.intertitle}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Minimal Theatre Controls */}
             <div className="py-5 px-2 sm:px-0 space-y-4">
@@ -333,6 +360,9 @@ export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
                 </div>
 
                 <div className="flex items-center gap-4">
+                  <span className="hidden sm:inline text-[10px] font-mono tracking-[0.16em] uppercase text-[#A8A095]/65">
+                    SPACE · Oynat &nbsp;|&nbsp; F · Tam ekran &nbsp;|&nbsp; ESC · Bağla
+                  </span>
                   <button
                     type="button"
                     onClick={toggleFullscreen}

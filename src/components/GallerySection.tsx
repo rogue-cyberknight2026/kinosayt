@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, PanInfo, useMotionValue, useSpring, useTransform } from 'motion/react';
+import {
+  AnimatePresence,
+  motion,
+  PanInfo,
+  useMotionValue,
+  useSpring,
+  useTransform,
+} from 'motion/react';
 import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react';
 import { filmConfig, GalleryEntry } from '../config/filmConfig';
 import { CinemaImage } from './CinemaImage';
@@ -26,7 +33,6 @@ export function GallerySection() {
   const dragX = useMotionValue(0);
   const dragRotate = useTransform(dragX, [-260, 0, 260], [-8, 0, 8]);
 
-  // Subtle 3D mouse-tilt on desktop front card
   const tiltXRaw = useMotionValue(0);
   const tiltYRaw = useMotionValue(0);
   const tiltX = useSpring(tiltXRaw, { stiffness: 200, damping: 24 });
@@ -35,7 +41,6 @@ export function GallerySection() {
   const goNext = () => setActiveIndex((prev) => (prev + 1) % total);
   const goPrev = () => setActiveIndex((prev) => (prev - 1 + total) % total);
 
-  // Auto-advance timer (pauses on hover, drag, or lightbox open)
   useEffect(() => {
     const prefersReduced =
       typeof window !== 'undefined' &&
@@ -225,6 +230,9 @@ export function GallerySection() {
                     )}
 
                     <div className="absolute inset-x-0 bottom-0 p-6 sm:p-9 pointer-events-none">
+                      <p className="font-mono text-[10px] tracking-[0.2em] uppercase text-[#C8A46B] mb-2">
+                        {item.location} · {item.technicalSpec}
+                      </p>
                       <h3 className="font-display text-2xl sm:text-4xl text-[#F4EFE6] leading-tight">
                         {item.title}
                       </h3>
@@ -297,11 +305,11 @@ export function GallerySection() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setLightboxIndex(null)}
-            className="fixed inset-0 z-50 bg-[#040405]/97 flex flex-col justify-between p-5 sm:p-10"
+            className="fixed inset-0 z-50 bg-[#040405]/97 backdrop-blur-sm flex flex-col justify-between p-5 sm:p-10"
           >
             <div className="flex items-center justify-between max-w-5xl mx-auto w-full">
-              <span className="text-[11px] tracking-[0.22em] uppercase text-[#C8A46B]">
-                Kadr Arxası
+              <span className="font-mono text-[11px] tracking-[0.22em] uppercase text-[#C8A46B]">
+                Kadr Arxası · {activeLightboxItem.location}
               </span>
               <button
                 type="button"
@@ -317,12 +325,25 @@ export function GallerySection() {
               onClick={(e) => e.stopPropagation()}
               className="max-w-5xl mx-auto w-full my-auto text-center space-y-5"
             >
-              <CinemaImage
-                src={activeLightboxItem.image}
-                alt={activeLightboxItem.title}
-                className="w-full max-h-[68vh] object-contain mx-auto"
-              />
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeLightboxItem.id}
+                  initial={{ opacity: 0, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.35 }}
+                >
+                  <CinemaImage
+                    src={activeLightboxItem.image}
+                    alt={activeLightboxItem.title}
+                    className="w-full max-h-[64vh] object-contain mx-auto"
+                  />
+                </motion.div>
+              </AnimatePresence>
               <div>
+                <p className="font-mono text-[10px] tracking-[0.22em] uppercase text-[#C8A46B]/85 mb-1.5">
+                  {activeLightboxItem.technicalSpec}
+                </p>
                 <h3 className="font-display text-2xl sm:text-3xl text-[#F4EFE6]">
                   {activeLightboxItem.title}
                 </h3>

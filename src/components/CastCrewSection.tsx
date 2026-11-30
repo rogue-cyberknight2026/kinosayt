@@ -1,7 +1,14 @@
-import { useEffect, useState } from 'react';
-import { motion, PanInfo, useMotionValue, useSpring, useTransform } from 'motion/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { filmConfig } from '../config/filmConfig';
+import { useEffect, useRef, useState } from 'react';
+import {
+  AnimatePresence,
+  motion,
+  PanInfo,
+  useMotionValue,
+  useSpring,
+  useTransform,
+} from 'motion/react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { CastMember, filmConfig } from '../config/filmConfig';
 import { CinemaImage } from './CinemaImage';
 
 const STACK_SPRING = {
@@ -17,6 +24,9 @@ export function CastCrewSection() {
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [selectedPerson, setSelectedPerson] = useState<CastMember | null>(null);
+  const [sheenPos, setSheenPos] = useState({ x: 50, y: 30 });
+  const didDragRef = useRef(false);
 
   const dragX = useMotionValue(0);
   const activeRotate = useTransform(dragX, [-220, 0, 220], [-9, 0, 9]);
@@ -32,24 +42,40 @@ export function CastCrewSection() {
   const goNext = () => setActiveIndex((prev) => (prev + 1) % total);
   const goPrev = () => setActiveIndex((prev) => (prev - 1 + total) % total);
 
-  // Auto-advance every few seconds when not paused/dragging
+  useEffect(() => {
+    if (!selectedPerson) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedPerson(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedPerson]);
+
+  // Auto-advance every few seconds when not paused/dragging/modal open
   useEffect(() => {
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced || isPaused || isDragging) return;
+    if (prefersReduced || isPaused || isDragging || selectedPerson !== null) return;
 
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % total);
     }, AUTO_ADVANCE_MS);
 
     return () => window.clearInterval(timer);
-  }, [isPaused, isDragging, activeIndex, total]);
+  }, [isPaused, isDragging, selectedPerson, activeIndex, total]);
 
   const handleDragStart = () => {
+    didDragRef.current = false;
     setIsDragging(true);
     tiltXRaw.set(0);
     tiltYRaw.set(0);
+  };
+
+  const handleDrag = (_e: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    if (Math.abs(info.offset.x) > 6) {
+      didDragRef.current = true;
+    }
   };
 
   const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
@@ -71,6 +97,10 @@ export function CastCrewSection() {
     const ny = (e.clientY - rect.top) / rect.height - 0.5;
     tiltYRaw.set(nx * 9);
     tiltXRaw.set(-ny * 9);
+    setSheenPos({
+      x: ((e.clientX - rect.left) / rect.width) * 100,
+      y: ((e.clientY - rect.top) / rect.height) * 100,
+    });
   };
 
   const resetCardTilt = () => {
@@ -91,12 +121,12 @@ export function CastCrewSection() {
             </h2>
           </div>
 
-          <p className="text-xs tracking-[0.16em] uppercase text-[#A8A095]/75">
-            {filmConfig.meta.directorCredit}
+          <p className="text-xs tracking-[0.16em] uppercase text-[#A8A095]/80">
+            Dosye üçün ön karta toxunun
           </p>
         </div>
 
-        {/* MOBILE: HyperOS-style Stacked & Swipeable Widget Deck */}
+        {/* MOBILE: Stacked & Swipeable Widget Deck */}
         <div
           className="md:hidden"
           onTouchStart={() => setIsPaused(true)}
@@ -131,10 +161,15 @@ export function CastCrewSection() {
                   dragConstraints={{ left: 0, right: 0 }}
                   dragElastic={0.9}
                   onDragStart={isFront ? handleDragStart : undefined}
+                  onDrag={isFront ? handleDrag : undefined}
                   onDragEnd={isFront ? handleDragEnd : undefined}
                   whileDrag={isFront ? { scale: 1.02 } : undefined}
                   onClick={() => {
-                    if (!isFront) setActiveIndex(idx);
+                    if (isFront) {
+                      if (!didDragRef.current) setSelectedPerson(person);
+                    } else {
+                      setActiveIndex(idx);
+                    }
                   }}
                   className={`absolute inset-0 rounded-[26px] overflow-hidden bg-[#0B0B0E] border shadow-[0_22px_50px_rgba(0,0,0,0.75)] ${
                     isFront
@@ -202,7 +237,7 @@ export function CastCrewSection() {
             </div>
 
             <div className="h-[2px] w-full bg-white/10 overflow-hidden">
-              {!isPaused && !isDragging && (
+              {!isPaused && !isDragging && selectedPerson === null && (
                 <motion.div
                   key={`m-bar-${activeIndex}`}
                   initial={{ scaleX: 0 }}
@@ -216,7 +251,7 @@ export function CastCrewSection() {
           </div>
         </div>
 
-        {/* TABLET & DESKTOP: 3D Spatial Layered CoverFlow Stack (1:1 Mouse Drag + Auto-Timer) */}
+        {/* TABLET & DESKTOP: 3D Spatial Layered CoverFlow Stack */}
         <div
           className="hidden md:block"
           onMouseEnter={() => setIsPaused(true)}
@@ -266,19 +301,22 @@ export function CastCrewSection() {
                     dragElastic={1}
                     dragMomentum={false}
                     onDragStart={isFront ? handleDragStart : undefined}
+                    onDrag={isFront ? handleDrag : undefined}
                     onDragEnd={isFront ? handleDragEnd : undefined}
                     whileDrag={isFront ? { scale: 1.02 } : undefined}
                     onPointerMove={isFront ? handleCardPointerMove : undefined}
                     onPointerLeave={isFront ? resetCardTilt : undefined}
                     onClick={() => {
-                      if (!isFront) {
+                      if (isFront) {
+                        if (!didDragRef.current) setSelectedPerson(person);
+                      } else {
                         resetCardTilt();
                         setActiveIndex(idx);
                       }
                     }}
-                    className={`w-full h-full rounded-[24px] overflow-hidden bg-[#0B0B0E] border shadow-[0_30px_70px_rgba(0,0,0,0.85)] ${
+                    className={`group relative w-full h-full rounded-[24px] overflow-hidden bg-[#0B0B0E] border shadow-[0_30px_70px_rgba(0,0,0,0.85)] ${
                       isFront
-                        ? 'border-[#C8A46B]/45 cursor-grab active:cursor-grabbing'
+                        ? 'border-[#C8A46B]/45 cursor-pointer'
                         : 'border-white/12 cursor-pointer hover:border-white/30'
                     }`}
                   >
@@ -291,6 +329,17 @@ export function CastCrewSection() {
                       }`}
                     />
 
+                    {/* Dynamic Specular Rim-Light Sheen */}
+                    {isFront && (
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          background: `radial-gradient(380px circle at ${sheenPos.x}% ${sheenPos.y}%, rgba(224,192,139,0.2), transparent 65%)`,
+                        }}
+                        className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                      />
+                    )}
+
                     <div
                       aria-hidden="true"
                       className="absolute inset-0 pointer-events-none"
@@ -300,6 +349,13 @@ export function CastCrewSection() {
                           : 'linear-gradient(to top, rgba(5,5,6,0.9) 10%, rgba(5,5,6,0.52) 100%)',
                       }}
                     />
+
+                    {isFront && (
+                      <div className="absolute top-5 right-5 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#050506]/70 border border-white/15 text-[10px] tracking-[0.2em] uppercase text-[#E0C08B] opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+                        <span>DOSYE</span>
+                        <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                      </div>
+                    )}
 
                     <div className="absolute inset-x-0 bottom-0 p-7 pointer-events-none">
                       <p className="text-[10px] tracking-[0.24em] uppercase text-[#C8A46B] mb-1.5">
@@ -355,7 +411,7 @@ export function CastCrewSection() {
             </div>
 
             <div className="h-[2px] w-48 mx-auto bg-white/10 overflow-hidden">
-              {!isPaused && !isDragging && (
+              {!isPaused && !isDragging && selectedPerson === null && (
                 <motion.div
                   key={`d-bar-${activeIndex}`}
                   initial={{ scaleX: 0 }}
@@ -369,6 +425,78 @@ export function CastCrewSection() {
           </div>
         </div>
       </div>
+
+      {/* Character & Creator Editorial Dossier Modal */}
+      <AnimatePresence>
+        {selectedPerson && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${selectedPerson.name} dosyası`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSelectedPerson(null)}
+            className="fixed inset-0 z-50 bg-[#040405]/92 backdrop-blur-sm flex items-center justify-center p-5"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 18, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10 }}
+              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-2xl bg-[#0A0A0D] border border-white/15 overflow-hidden grid grid-cols-1 sm:grid-cols-12"
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedPerson(null)}
+                aria-label="Bağla"
+                className="absolute top-3 right-3 z-10 min-h-[40px] min-w-[40px] inline-flex items-center justify-center bg-[#050506]/70 text-[#A8A095] hover:text-[#F4EFE6] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              <div className="sm:col-span-5 aspect-[3/4] sm:aspect-auto bg-[#050506]">
+                <CinemaImage
+                  src={selectedPerson.image}
+                  alt={selectedPerson.name}
+                  className="w-full h-full object-cover object-top"
+                />
+              </div>
+
+              <div className="sm:col-span-7 p-7 sm:p-9 flex flex-col justify-between space-y-6">
+                <div>
+                  <p className="text-[10px] tracking-[0.26em] uppercase text-[#C8A46B]">
+                    {selectedPerson.role} · {selectedPerson.characterName}
+                  </p>
+                  <h3 className="mt-2 font-display text-3xl sm:text-4xl text-[#F4EFE6]">
+                    {selectedPerson.name}
+                  </h3>
+                  <p className="mt-4 font-display italic text-xl text-[#E0C08B]">
+                    {selectedPerson.hookLine}
+                  </p>
+                  <p className="mt-5 text-sm leading-relaxed text-[#A8A095]">
+                    {selectedPerson.bio}
+                  </p>
+                </div>
+
+                <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-4">
+                  <span className="font-mono text-[10px] tracking-[0.2em] uppercase text-[#A8A095]">
+                    {selectedPerson.keyScene}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPerson(null)}
+                    className="min-h-[40px] px-5 border border-[#C8A46B]/50 hover:bg-[#C8A46B] hover:text-[#050506] text-[#E0C08B] text-[10px] tracking-[0.22em] uppercase transition-colors cursor-pointer"
+                  >
+                    Bağla
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

@@ -113,8 +113,8 @@ function deformVelvetPanel(
     const bx = basePositions[ix];
     const by = basePositions[ix + 1];
 
-    const u = Math.min(1, Math.abs(bx) / panelWidth); // 0 = center seam, 1 = wing edge
-    const v = (by + panelHeight / 2) / panelHeight; // 0 = bottom hem, 1 = top track
+    const u = Math.min(1, Math.max(0, Math.abs(bx) / panelWidth)); // 0 = center seam, 1 = wing edge
+    const v = Math.min(1, Math.max(0, (by + panelHeight / 2) / panelHeight)); // 0 = bottom hem, 1 = top track
 
     // Realistic bottom-hem inertia lag as velvet pulls sideways
     const inertiaLag = Math.pow(1 - v, 1.85) * Math.sin(openProgress * Math.PI) * 0.62;
@@ -189,8 +189,10 @@ export function TheatreCurtainIntro({ isOpen, onComplete }: TheatreCurtainIntroP
       }
     })();
 
-    const width = window.innerWidth;
-    const height = window.innerHeight;
+    const rawWidth = window.innerWidth || container.clientWidth;
+    const rawHeight = window.innerHeight || container.clientHeight;
+    const width = rawWidth > 0 ? rawWidth : 1280;
+    const height = rawHeight > 0 ? rawHeight : 720;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 50);
@@ -316,8 +318,9 @@ export function TheatreCurtainIntro({ isOpen, onComplete }: TheatreCurtainIntroP
 
     const handleResize = () => {
       if (disposed) return;
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      const w = window.innerWidth || container.clientWidth;
+      const h = window.innerHeight || container.clientHeight;
+      if (w <= 0 || h <= 0) return;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);

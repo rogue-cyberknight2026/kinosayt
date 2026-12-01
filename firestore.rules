@@ -1,0 +1,333 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function staffDocKey() {
+      return request.auth.token.email.lower().replace('[^a-z0-9]', '_');
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        request.auth.token.email.lower() == 'h3sn.cybersec@gmail.com' ||
+        (
+          exists(/databases/$(database)/documents/staff/$(staffDocKey())) &&
+          get(/databases/$(database)/documents/staff/$(staffDocKey())).data.role == 'admin'
+        )
+      );
+    }
+
+    function isGateStaff() {
+      return isAdmin() || (
+        isVerifiedEmail() &&
+        exists(/databases/$(database)/documents/staff/$(staffDocKey())) &&
+        get(/databases/$(database)/documents/staff/$(staffDocKey())).data.role in ['admin', 'gate']
+      );
+    }
+
+    function isValidBookingSettings(data) {
+      return data.keys().hasAll(['whatsappNumber', 'holdMinutes', 'updatedAt'])
+        && data.keys().hasOnly(['whatsappNumber', 'holdMinutes', 'updatedAt'])
+        && data.whatsappNumber is string
+        && data.whatsappNumber.size() >= 7
+        && data.whatsappNumber.size() <= 20
+        && data.whatsappNumber.matches('^[0-9]+$')
+        && data.holdMinutes is int
+        && data.holdMinutes >= 5
+        && data.holdMinutes <= 60
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSeatLock(data) {
+      return data.keys().hasAll(['showtimeId', 'seatId', 'status', 'orderCode', 'holdExpiresAt', 'updatedAt'])
+        && data.keys().hasOnly(['showtimeId', 'seatId', 'status', 'orderCode', 'holdExpiresAt', 'updatedAt'])
+        && isValidId(data.showtimeId)
+        && data.showtimeId.size() <= 20
+        && data.seatId is string
+        && data.seatId.size() <= 6
+        && data.seatId.matches('^[A-F](10|[1-9])$')
+        && data.status in ['held', 'sold']
+        && isValidId(data.orderCode)
+        && data.orderCode.size() <= 24
+        && data.holdExpiresAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'paymentCode', 'showtimeId', 'showtimeLabel', 'seats', 'tierName',
+          'totalAmount', 'customerName', 'customerPhone', 'customerEmail',
+          'status', 'ticketId', 'createdAt', 'holdExpiresAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'paymentCode', 'showtimeId', 'showtimeLabel', 'seats', 'tierName',
+          'totalAmount', 'customerName', 'customerPhone', 'customerEmail',
+          'status', 'ticketId', 'createdAt', 'holdExpiresAt', 'updatedAt'
+        ])
+        && isValidId(data.paymentCode)
+        && data.paymentCode.size() <= 24
+        && isValidId(data.showtimeId)
+        && data.showtimeId.size() <= 20
+        && data.showtimeLabel is string
+        && data.showtimeLabel.size() >= 2
+        && data.showtimeLabel.size() <= 80
+        && data.seats is list
+        && data.seats.size() >= 1
+        && data.seats.size() <= 10
+        && data.seats[0] is string
+        && data.tierName is string
+        && data.tierName.size() >= 2
+        && data.tierName.size() <= 40
+        && data.totalAmount is number
+        && data.totalAmount > 0
+        && data.totalAmount <= 5000
+        && data.customerName is string
+        && data.customerName.size() >= 2
+        && data.customerName.size() <= 80
+        && data.customerPhone is string
+        && data.customerPhone.size() >= 7
+        && data.customerPhone.size() <= 25
+        && data.customerEmail is string
+        && data.customerEmail.size() <= 100
+        && data.status in ['pending', 'approved', 'cancelled']
+        && data.ticketId is string
+        && data.ticketId.size() <= 40
+        && data.createdAt is timestamp
+        && data.holdExpiresAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderStatus(data) {
+      return data.keys().hasAll(['orderCode', 'status', 'ticketId', 'updatedAt'])
+        && data.keys().hasOnly(['orderCode', 'status', 'ticketId', 'updatedAt'])
+        && isValidId(data.orderCode)
+        && data.orderCode.size() <= 24
+        && data.status in ['pending', 'approved', 'cancelled']
+        && data.ticketId is string
+        && data.ticketId.size() <= 40
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTicket(data) {
+      return data.keys().hasAll([
+          'ticketId', 'qrToken', 'orderCode', 'showtimeId', 'showtimeLabel',
+          'seats', 'tierName', 'holderName', 'totalAmount',
+          'status', 'issuedAt', 'checkedInAt', 'checkedInBy'
+        ])
+        && data.keys().hasOnly([
+          'ticketId', 'qrToken', 'orderCode', 'showtimeId', 'showtimeLabel',
+          'seats', 'tierName', 'holderName', 'totalAmount',
+          'status', 'issuedAt', 'checkedInAt', 'checkedInBy'
+        ])
+        && isValidId(data.ticketId)
+        && data.ticketId.size() >= 10
+        && data.ticketId.size() <= 40
+        && isValidId(data.qrToken)
+        && data.qrToken.size() >= 12
+        && data.qrToken.size() <= 40
+        && isValidId(data.orderCode)
+        && data.orderCode.size() <= 24
+        && isValidId(data.showtimeId)
+        && data.showtimeId.size() <= 20
+        && data.showtimeLabel is string
+        && data.showtimeLabel.size() <= 80
+        && data.seats is list
+        && data.seats.size() >= 1
+        && data.seats.size() <= 10
+        && data.seats[0] is string
+        && data.tierName is string
+        && data.tierName.size() <= 40
+        && data.holderName is string
+        && data.holderName.size() >= 2
+        && data.holderName.size() <= 80
+        && data.totalAmount is number
+        && data.totalAmount > 0
+        && data.totalAmount <= 5000
+        && data.status in ['valid', 'used', 'cancelled']
+        && data.issuedAt is timestamp
+        && (data.checkedInAt == null || data.checkedInAt is timestamp)
+        && data.checkedInBy is string
+        && data.checkedInBy.size() <= 100;
+    }
+
+    function isValidStaff(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt'])
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 100
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.role in ['admin', 'gate']
+        && data.createdAt is timestamp;
+    }
+
+    // Connection diagnostic check
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Public booking settings (WhatsApp number + hold window)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'booking';
+      allow create, update: if isValidId(settingId)
+        && settingId == 'booking'
+        && isAdmin()
+        && isValidBookingSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    // Non-PII seat locks & sold inventory
+    match /seatAvailability/{lockId} {
+      allow get: if isValidId(lockId);
+      allow list: if true;
+      allow create: if isValidId(lockId)
+        && isValidSeatLock(incoming())
+        && incoming().updatedAt == request.time
+        && lockId == (incoming().showtimeId + '_' + incoming().seatId)
+        && (
+          isAdmin() ||
+          (
+            incoming().status == 'held'
+            && incoming().holdExpiresAt > request.time
+            && incoming().holdExpiresAt <= request.time + duration.value(25, 'm')
+            && existsAfter(/databases/$(database)/documents/orders/$(incoming().orderCode))
+          )
+        );
+      allow update: if isValidId(lockId)
+        && isValidSeatLock(incoming())
+        && incoming().updatedAt == request.time
+        && lockId == (incoming().showtimeId + '_' + incoming().seatId)
+        && incoming().showtimeId == existing().showtimeId
+        && incoming().seatId == existing().seatId
+        && (
+          isAdmin() ||
+          (
+            existing().status == 'held'
+            && existing().holdExpiresAt < request.time
+            && incoming().status == 'held'
+            && incoming().holdExpiresAt > request.time
+            && incoming().holdExpiresAt <= request.time + duration.value(25, 'm')
+            && existsAfter(/databases/$(database)/documents/orders/$(incoming().orderCode))
+          )
+        );
+      allow delete: if isValidId(lockId) && isAdmin();
+    }
+
+    // Ticket orders (contains buyer PII — strict Admin read/list)
+    match /orders/{paymentCode} {
+      allow get: if isValidId(paymentCode) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(paymentCode)
+        && isValidOrder(incoming())
+        && incoming().paymentCode == paymentCode
+        && incoming().status == 'pending'
+        && incoming().ticketId == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().holdExpiresAt > request.time
+        && incoming().holdExpiresAt <= request.time + duration.value(25, 'm');
+      allow update: if isValidId(paymentCode)
+        && isAdmin()
+        && isValidOrder(incoming())
+        && incoming().paymentCode == existing().paymentCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(paymentCode) && isAdmin();
+    }
+
+    // Non-PII order status projection for buyer polling by exact orderCode
+    match /orderStatus/{orderCode} {
+      allow get: if isValidId(orderCode);
+      allow list: if isAdmin();
+      allow create: if isValidId(orderCode)
+        && isValidOrderStatus(incoming())
+        && incoming().orderCode == orderCode
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            incoming().status == 'pending'
+            && incoming().ticketId == ''
+            && existsAfter(/databases/$(database)/documents/orders/$(orderCode))
+          )
+        );
+      allow update: if isValidId(orderCode)
+        && isAdmin()
+        && isValidOrderStatus(incoming())
+        && incoming().orderCode == existing().orderCode
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(orderCode) && isAdmin();
+    }
+
+    // Digital QR Tickets (zero phone/email PII; unguessable ticketId + qrToken)
+    match /tickets/{ticketId} {
+      allow get: if isValidId(ticketId);
+      allow list: if isGateStaff();
+      allow create: if isValidId(ticketId)
+        && isAdmin()
+        && isValidTicket(incoming())
+        && incoming().ticketId == ticketId
+        && incoming().status == 'valid'
+        && incoming().issuedAt == request.time
+        && incoming().checkedInAt == null;
+      allow update: if isValidId(ticketId)
+        && isValidTicket(incoming())
+        && incoming().ticketId == existing().ticketId
+        && incoming().qrToken == existing().qrToken
+        && incoming().orderCode == existing().orderCode
+        && incoming().issuedAt == existing().issuedAt
+        && (
+          isAdmin() ||
+          (
+            isGateStaff()
+            && existing().status == 'valid'
+            && incoming().status == 'used'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'checkedInAt', 'checkedInBy'])
+            && incoming().checkedInAt == request.time
+            && incoming().checkedInBy.size() >= 1
+            && incoming().checkedInBy.size() <= 80
+          )
+        );
+      allow delete: if isValidId(ticketId) && isAdmin();
+    }
+
+    // RBAC Staff Roster
+    match /staff/{staffKey} {
+      allow get: if isValidId(staffKey) && (isAdmin() || (isVerifiedEmail() && staffKey == staffDocKey()));
+      allow list: if isAdmin();
+      allow create, update: if isValidId(staffKey)
+        && isAdmin()
+        && isValidStaff(incoming())
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(staffKey) && isAdmin();
+    }
+  }
+}

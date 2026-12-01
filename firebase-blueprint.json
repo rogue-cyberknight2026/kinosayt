@@ -1,0 +1,288 @@
+{
+  "entities": {
+    "BookingSettings": {
+      "title": "BookingSettings",
+      "description": "Cinema WhatsApp payment receiver configuration and hold duration settings.",
+      "type": "object",
+      "properties": {
+        "whatsappNumber": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]{7,15}$"
+        },
+        "holdMinutes": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["whatsappNumber", "holdMinutes", "updatedAt"]
+    },
+    "SeatLock": {
+      "title": "SeatLock",
+      "description": "Non-PII seat availability state (temporary 20-minute hold or confirmed sold seat) per showtime.",
+      "type": "object",
+      "properties": {
+        "showtimeId": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "seatId": {
+          "type": "string",
+          "maxLength": 6,
+          "pattern": "^[A-F](10|[1-9])$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["held", "sold"]
+        },
+        "orderCode": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "holdExpiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["showtimeId", "seatId", "status", "orderCode", "holdExpiresAt", "updatedAt"]
+    },
+    "TicketOrder": {
+      "title": "TicketOrder",
+      "description": "Customer ticket order awaiting WhatsApp card transfer verification or approved/cancelled.",
+      "type": "object",
+      "properties": {
+        "paymentCode": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "showtimeId": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "showtimeLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "seats": {
+          "type": "array"
+        },
+        "tierName": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "customerName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "customerPhone": {
+          "type": "string",
+          "maxLength": 25
+        },
+        "customerEmail": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "cancelled"]
+        },
+        "ticketId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "holdExpiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "paymentCode",
+        "showtimeId",
+        "showtimeLabel",
+        "seats",
+        "tierName",
+        "totalAmount",
+        "customerName",
+        "customerPhone",
+        "customerEmail",
+        "status",
+        "ticketId",
+        "createdAt",
+        "holdExpiresAt",
+        "updatedAt"
+      ]
+    },
+    "OrderStatus": {
+      "title": "OrderStatus",
+      "description": "Non-PII lookup projection enabling a buyer with their unique paymentCode to view approval and ticketId.",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "cancelled"]
+        },
+        "ticketId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["orderCode", "status", "ticketId", "updatedAt"]
+    },
+    "DigitalTicket": {
+      "title": "DigitalTicket",
+      "description": "Issued QR-coded cinema ticket for entry verification and one-time check-in tracking.",
+      "type": "object",
+      "properties": {
+        "ticketId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "qrToken": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "orderCode": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "showtimeId": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "showtimeLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "seats": {
+          "type": "array"
+        },
+        "tierName": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "holderName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["valid", "used", "cancelled"]
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "checkedInAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "checkedInBy": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "ticketId",
+        "qrToken",
+        "orderCode",
+        "showtimeId",
+        "showtimeLabel",
+        "seats",
+        "tierName",
+        "holderName",
+        "totalAmount",
+        "status",
+        "issuedAt",
+        "checkedInBy"
+      ]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Authorized admin or door gatekeeper account keyed by normalized email.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "gate"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "displayName", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BookingSettings" },
+      "description": "Public booking configuration (WhatsApp contact number, hold window)."
+    },
+    "/seatAvailability/{lockId}": {
+      "schema": { "$ref": "#/entities/SeatLock" },
+      "description": "Real-time non-PII seat lock and sold inventory per showtime."
+    },
+    "/orders/{paymentCode}": {
+      "schema": { "$ref": "#/entities/TicketOrder" },
+      "description": "Admin-restricted ticket orders containing buyer PII and payment status."
+    },
+    "/orderStatus/{orderCode}": {
+      "schema": { "$ref": "#/entities/OrderStatus" },
+      "description": "Non-PII order status document readable by direct orderCode."
+    },
+    "/tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/DigitalTicket" },
+      "description": "Issued QR tickets for digital pass rendering and gate check-in scanning."
+    },
+    "/staff/{staffKey}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "RBAC roster for Admins and Door Gatekeepers."
+    }
+  }
+}

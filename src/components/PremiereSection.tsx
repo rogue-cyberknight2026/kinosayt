@@ -1,7 +1,33 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, Ticket, X } from 'lucide-react';
+import {
+  Check,
+  Clock,
+  Copy,
+  MessageCircle,
+  Search,
+  Sparkles,
+  Ticket,
+  X,
+} from 'lucide-react';
 import { filmConfig } from '../config/filmConfig';
+import {
+  BookingSettingsDoc,
+  buildWhatsAppPaymentMessage,
+  buildWhatsAppUrl,
+  calculateSeatsTotal,
+  createPendingOrderWithHold,
+  DigitalTicketDoc,
+  fetchTicketById,
+  getBookingSettings,
+  isSeatHoldActive,
+  OrderStatusDoc,
+  SeatLockDoc,
+  subscribeOrderStatus,
+  subscribeSeatAvailability,
+  summarizeTierNames,
+} from '../lib/ticketingService';
+import { QrTicketCard } from './QrTicketCard';
 
 interface CountdownParts {
   days: number;
@@ -20,20 +46,65 @@ function getCountdown(targetIso: string): CountdownParts {
   return { days, hours, minutes, seconds };
 }
 
+function formatHoldRemaining(msRemaining: number): string {
+  if (msRemaining <= 0) return '00:00';
+  const totalSeconds = Math.floor(msRemaining / 1000);
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+interface PendingOrderState {
+  paymentCode: string;
+  showtimeLabel: string;
+  seats: string[];
+  tierName: string;
+  totalAmount: number;
+  customerName: string;
+  holdExpiresAtMs: number;
+}
+
+type ModalMode = 'book' | 'lookup';
+
 export function PremiereSection() {
   const [modalOpen, setModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<ModalMode>('book');
   const [countdown, setCountdown] = useState<CountdownParts>(() =>
     getCountdown(filmConfig.premiere.targetIsoDate)
   );
-  const [selectedTier, setSelectedTier] = useState(filmConfig.premiere.ticketTiers[0].id);
-  const [guestName, setGuestName] = useState('');
-  const [guestEmail, setGuestEmail] = useState('');
+
+  // Booking state
+  const [selectedShowtimeId, setSelectedShowtimeId] = useState(filmConfig.premiere.showtimes[0].id);
+  const [seatLocks, setSeatLocks] = useState<Record<string, SeatLockDoc>>({});
+  const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
+  const [bookingBusy, setBookingBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [passCode, setPassCode] = useState<string | null>(null);
+  const [bookingSettings, setBookingSettings] = useState<BookingSettingsDoc>({
+    whatsappNumber: filmConfig.premiere.defaultWhatsappNumber,
+    holdMinutes: filmConfig.premiere.holdMinutes,
+  });
+
+  // Pending hold & live approval state
+  const [pendingOrder, setPendingOrder] = useState<PendingOrderState | null>(null);
+  const [liveStatus, setLiveStatus] = useState<OrderStatusDoc | null>(null);
+  const [approvedTicket, setApprovedTicket] = useState<DigitalTicketDoc | null>(null);
+  const [copiedMsg, setCopiedMsg] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  // Lookup state
+  const [lookupCode, setLookupCode] = useState('');
+  const [lookupBusy, setLookupBusy] = useState(false);
+  const [lookupError, setLookupError] = useState('');
+  const [lookupOrderStatus, setLookupOrderStatus] = useState<OrderStatusDoc | null>(null);
+  const [lookupTicket, setLookupTicket] = useState<DigitalTicketDoc | null>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
       setCountdown(getCountdown(filmConfig.premiere.targetIsoDate));
+      setNowMs(Date.now());
     }, 1000);
     return () => window.clearInterval(timer);
   }, []);
@@ -47,29 +118,205 @@ export function PremiereSection() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [modalOpen]);
 
-  const handleSubmit = (e: FormEvent) => {
+  // Load cinema WhatsApp settings when modal opens
+  useEffect(() => {
+    if (!modalOpen) return;
+    getBookingSettings()
+      .then(setBookingSettings)
+      .catch(() => {});
+  }, [modalOpen]);
+
+  // Subscribe live seat locks for selected showtime
+  useEffect(() => {
+    if (!modalOpen) return;
+    const unsub = subscribeSeatAvailability(selectedShowtimeId, setSeatLocks);
+    return () => unsub();
+  }, [modalOpen, selectedShowtimeId]);
+
+  // Clear selected seats if another customer grabbed one while user was choosing
+  useEffect(() => {
+    setSelectedSeats((prev) =>
+      prev.filter((seatId) => !isSeatHoldActive(seatLocks[seatId], nowMs))
+    );
+  }, [seatLocks, nowMs]);
+
+  // Subscribe live to pending order approval status
+  useEffect(() => {
+    if (!pendingOrder) return;
+    const unsub = subscribeOrderStatus(pendingOrder.paymentCode, (statusDoc) => {
+      setLiveStatus(statusDoc);
+      if (statusDoc && statusDoc.status === 'approved' && statusDoc.ticketId) {
+        fetchTicketById(statusDoc.ticketId)
+          .then((ticket) => {
+            if (ticket) setApprovedTicket(ticket);
+          })
+          .catch(() => {});
+      }
+    });
+    return () => unsub();
+  }, [pendingOrder]);
+
+  // Subscribe live if lookup is tracking a pending UCR-... payment code
+  useEffect(() => {
+    if (!lookupOrderStatus || lookupOrderStatus.status !== 'pending') return;
+    const unsub = subscribeOrderStatus(lookupOrderStatus.orderCode, (statusDoc) => {
+      setLookupOrderStatus(statusDoc);
+      if (statusDoc && statusDoc.status === 'approved' && statusDoc.ticketId) {
+        fetchTicketById(statusDoc.ticketId)
+          .then((ticket) => {
+            if (ticket) setLookupTicket(ticket);
+          })
+          .catch(() => {});
+      }
+    });
+    return () => unsub();
+  }, [lookupOrderStatus?.orderCode, lookupOrderStatus?.status]);
+
+  const activeShowtime =
+    filmConfig.premiere.showtimes.find((s) => s.id === selectedShowtimeId) ||
+    filmConfig.premiere.showtimes[0];
+
+  const totalAmount = useMemo(() => calculateSeatsTotal(selectedSeats), [selectedSeats]);
+  const tierSummary = useMemo(() => summarizeTierNames(selectedSeats), [selectedSeats]);
+
+  const handleToggleSeat = (seatId: string) => {
+    if (isSeatHoldActive(seatLocks[seatId], nowMs)) return;
+    setErrorMsg('');
+    setSelectedSeats((prev) => {
+      if (prev.includes(seatId)) {
+        return prev.filter((s) => s !== seatId);
+      }
+      if (prev.length >= 10) {
+        setErrorMsg('Bir sifarişdə ən çoxu 10 yer seçə bilərsiniz.');
+        return prev;
+      }
+      return [...prev, seatId].sort();
+    });
+  };
+
+  const handleCreateWhatsAppOrder = async (e: FormEvent) => {
     e.preventDefault();
-    const trimmedName = guestName.trim();
-    const trimmedEmail = guestEmail.trim();
-    if (!trimmedName || !trimmedEmail || !trimmedEmail.includes('@')) {
-      setErrorMsg('Zəhmət olmasa adınızı və düzgün elektron poçt ünvanınızı daxil edin.');
+    setErrorMsg('');
+    if (selectedSeats.length === 0) {
+      setErrorMsg('Zəhmət olmasa zal xəritəsindən ən azı 1 yer seçin.');
       return;
     }
-    setErrorMsg('');
-    const randomCode = `UC-2027-${Math.floor(1000 + Math.random() * 9000)}`;
-    setPassCode(randomCode);
+    if (customerName.trim().length < 2) {
+      setErrorMsg('Zəhmət olmasa ad və soyadınızı daxil edin.');
+      return;
+    }
+    if (customerPhone.trim().length < 7) {
+      setErrorMsg('Zəhmət olmasa aktiv WhatsApp nömrənizi daxil edin.');
+      return;
+    }
+
+    setBookingBusy(true);
+    try {
+      const res = await createPendingOrderWithHold({
+        showtimeId: activeShowtime.id,
+        showtimeLabel: activeShowtime.label,
+        seats: selectedSeats,
+        customerName,
+        customerPhone,
+        customerEmail,
+        holdMinutes: bookingSettings.holdMinutes,
+      });
+
+      setApprovedTicket(null);
+      setLiveStatus(null);
+      setPendingOrder({
+        paymentCode: res.paymentCode,
+        showtimeLabel: activeShowtime.label,
+        seats: [...selectedSeats].sort(),
+        tierName: res.tierName,
+        totalAmount: res.totalAmount,
+        customerName: customerName.trim(),
+        holdExpiresAtMs: res.holdExpiresAtMs,
+      });
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Sifariş yaradılarkən xəta baş verdi. Yenidən cəhd edin.'
+      );
+    } finally {
+      setBookingBusy(false);
+    }
   };
 
-  const resetReservation = () => {
-    setPassCode(null);
+  const resetBookingFlow = () => {
+    setPendingOrder(null);
+    setLiveStatus(null);
+    setApprovedTicket(null);
+    setSelectedSeats([]);
     setErrorMsg('');
-    setGuestName('');
-    setGuestEmail('');
   };
 
-  const activeTierObj =
-    filmConfig.premiere.ticketTiers.find((t) => t.id === selectedTier) ||
-    filmConfig.premiere.ticketTiers[0];
+  const waMessage = useMemo(() => {
+    if (!pendingOrder) return '';
+    return buildWhatsAppPaymentMessage({
+      paymentCode: pendingOrder.paymentCode,
+      customerName: pendingOrder.customerName,
+      showtimeLabel: pendingOrder.showtimeLabel,
+      seats: pendingOrder.seats,
+      tierName: pendingOrder.tierName,
+      totalAmount: pendingOrder.totalAmount,
+    });
+  }, [pendingOrder]);
+
+  const handleCopyWaMessage = async () => {
+    if (!waMessage) return;
+    try {
+      await navigator.clipboard.writeText(waMessage);
+      setCopiedMsg(true);
+      window.setTimeout(() => setCopiedMsg(false), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  const handleLookupSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const clean = lookupCode.trim().toUpperCase();
+    if (!clean) return;
+    setLookupBusy(true);
+    setLookupError('');
+    setLookupTicket(null);
+    setLookupOrderStatus(null);
+
+    try {
+      if (clean.startsWith('TKT-')) {
+        const t = await fetchTicketById(clean);
+        if (!t) {
+          setLookupError('Bu kodla təsdiqlənmiş bilet tapılmadı.');
+        } else {
+          setLookupTicket(t);
+        }
+      } else {
+        // Subscribe once via onSnapshot wrapper for UCR-... order code
+        await new Promise<void>((resolve) => {
+          let settled = false;
+          const unsub = subscribeOrderStatus(clean, async (docData) => {
+            if (settled) return;
+            settled = true;
+            unsub();
+            if (!docData) {
+              setLookupError('Bu ödəniş kodu üzrə sifariş tapılmadı.');
+            } else {
+              setLookupOrderStatus(docData);
+              if (docData.status === 'approved' && docData.ticketId) {
+                const t = await fetchTicketById(docData.ticketId);
+                if (t) setLookupTicket(t);
+              }
+            }
+            resolve();
+          });
+        });
+      }
+    } catch {
+      setLookupError('Yoxlama zamanı xəta baş verdi.');
+    } finally {
+      setLookupBusy(false);
+    }
+  };
 
   const countdownUnits = [
     { label: 'GÜN', value: String(countdown.days).padStart(3, '0') },
@@ -77,6 +324,8 @@ export function PremiereSection() {
     { label: 'DƏQİQƏ', value: String(countdown.minutes).padStart(2, '0') },
     { label: 'SANİYƏ', value: String(countdown.seconds).padStart(2, '0') },
   ];
+
+  const holdLeftMs = pendingOrder ? Math.max(0, pendingOrder.holdExpiresAtMs - nowMs) : 0;
 
   return (
     <section
@@ -131,10 +380,13 @@ export function PremiereSection() {
             ))}
           </div>
 
-          <div className="mt-11">
+          <div className="mt-11 flex flex-wrap items-center justify-center gap-4">
             <button
               type="button"
-              onClick={() => setModalOpen(true)}
+              onClick={() => {
+                setModalMode('book');
+                setModalOpen(true);
+              }}
               className="group relative overflow-hidden inline-flex items-center justify-center gap-3 min-h-[52px] px-10 py-3.5 bg-[#15516E] hover:bg-[#1C6A8F] border border-[#2D7DA1]/40 text-[#F2EFE9] text-[11px] tracking-[0.26em] uppercase font-medium transition-all duration-300 hover:shadow-[0_0_36px_rgba(21,81,110,0.65)] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A359]"
             >
               <span
@@ -144,11 +396,23 @@ export function PremiereSection() {
               <Ticket className="relative w-4 h-4 text-[#E8C282]" aria-hidden="true" />
               <span className="relative">{filmConfig.premiere.ctaLabel}</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setModalMode('lookup');
+                setModalOpen(true);
+              }}
+              className="min-h-[52px] px-7 inline-flex items-center justify-center gap-2 border border-white/15 hover:border-[#D4A359] text-[#9CA8B3] hover:text-[#E8C282] text-[11px] tracking-[0.22em] uppercase transition-colors cursor-pointer"
+            >
+              <Search className="w-4 h-4" aria-hidden="true" />
+              <span>Sifarişi / Bileti Yoxla</span>
+            </button>
           </div>
         </motion.div>
       </div>
 
-      {/* Interactive Premiere Reservation & Digital Cinema Pass Modal */}
+      {/* Interactive Cinema Seat Booking & WhatsApp Hold Modal */}
       <AnimatePresence>
         {modalOpen && (
           <motion.div
@@ -159,7 +423,7 @@ export function PremiereSection() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setModalOpen(false)}
-            className="fixed inset-0 z-50 bg-[#040608]/92 backdrop-blur-sm flex items-center justify-center p-5"
+            className="fixed inset-0 z-50 bg-[#040608]/93 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
           >
             <motion.div
               initial={{ opacity: 0, y: 16 }}
@@ -167,7 +431,7 @@ export function PremiereSection() {
               exit={{ opacity: 0, y: 10 }}
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-xl bg-[#090E13] border border-[#15516E]/60 p-7 sm:p-10"
+              className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-[#090E13] border border-[#15516E]/60 p-6 sm:p-9 space-y-6 my-auto"
             >
               <button
                 type="button"
@@ -178,183 +442,488 @@ export function PremiereSection() {
                 <X className="w-5 h-5" />
               </button>
 
-              {!passCode ? (
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  <div>
-                    <p className="text-[10px] tracking-[0.28em] uppercase text-[#D4A359] mb-2">
-                      {filmConfig.meta.title} · {filmConfig.premiere.venue}
-                    </p>
-                    <h3 className="font-display text-3xl text-[#F2EFE9] leading-snug">
-                      {filmConfig.premiere.noticeTitle}
-                    </h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-[#9CA8B3]">
+              {/* Header & Mode Switcher */}
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-5 pr-10">
+                <div>
+                  <p className="text-[10px] tracking-[0.28em] uppercase text-[#D4A359] mb-1.5">
+                    {filmConfig.meta.title} · {filmConfig.premiere.venue}
+                  </p>
+                  <h3 className="font-display text-2xl sm:text-3xl text-[#F2EFE9]">
+                    {filmConfig.premiere.noticeTitle}
+                  </h3>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModalMode('book')}
+                    className={`min-h-[38px] px-4 text-[11px] tracking-[0.16em] uppercase border cursor-pointer ${
+                      modalMode === 'book'
+                        ? 'bg-[#15516E] border-[#2D7DA1] text-[#F2EFE9]'
+                        : 'bg-[#050709] border-white/15 text-[#9CA8B3] hover:text-[#F2EFE9]'
+                    }`}
+                  >
+                    Bilet Al
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModalMode('lookup')}
+                    className={`min-h-[38px] px-4 text-[11px] tracking-[0.16em] uppercase border cursor-pointer ${
+                      modalMode === 'lookup'
+                        ? 'bg-[#15516E] border-[#2D7DA1] text-[#F2EFE9]'
+                        : 'bg-[#050709] border-white/15 text-[#9CA8B3] hover:text-[#F2EFE9]'
+                    }`}
+                  >
+                    Sifarişi / Bileti Yoxla
+                  </button>
+                </div>
+              </div>
+
+              {modalMode === 'book' ? (
+                !pendingOrder ? (
+                  <form onSubmit={(e) => void handleCreateWhatsAppOrder(e)} className="space-y-6">
+                    <p className="text-xs sm:text-sm leading-relaxed text-[#9CA8B3]">
                       {filmConfig.premiere.noticeBody}
                     </p>
-                  </div>
 
-                  {/* Seat / Tier Selector */}
-                  <div className="space-y-2.5">
-                    <p className="text-[10px] tracking-[0.24em] uppercase text-[#9CA8B3]">
-                      Nümayiş Kateqoriyasını Seçin
-                    </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {filmConfig.premiere.ticketTiers.map((tier) => {
-                        const active = selectedTier === tier.id;
-                        return (
-                          <button
-                            key={tier.id}
-                            type="button"
-                            onClick={() => setSelectedTier(tier.id)}
-                            className={`p-3.5 text-left border transition-colors cursor-pointer ${
-                              active
-                                ? 'border-[#15516E] bg-[#0D2432]'
-                                : 'border-white/10 bg-[#050709] hover:border-white/25'
-                            }`}
+                    {/* 1. Showtime Selector */}
+                    <div className="space-y-2.5">
+                      <p className="text-[10px] tracking-[0.24em] uppercase text-[#9CA8B3]">
+                        1. Seans Tarixini Seçin
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        {filmConfig.premiere.showtimes.map((st) => {
+                          const active = selectedShowtimeId === st.id;
+                          return (
+                            <button
+                              key={st.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedShowtimeId(st.id);
+                                setSelectedSeats([]);
+                              }}
+                              className={`p-3.5 text-left border transition-colors cursor-pointer ${
+                                active
+                                  ? 'border-[#D4A359] bg-[#0D2432]'
+                                  : 'border-white/12 bg-[#050709] hover:border-white/25'
+                              }`}
+                            >
+                              <p className="font-mono text-[10px] tracking-[0.18em] uppercase text-[#D4A359]">
+                                {st.tag}
+                              </p>
+                              <p className="mt-1 text-xs sm:text-sm font-medium text-[#F2EFE9]">
+                                {st.label}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* 2. Cinema Hall Interactive Seat Map */}
+                    <div className="bg-[#050709] border border-white/12 p-4 sm:p-6 space-y-5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-[10px] tracking-[0.24em] uppercase text-[#9CA8B3]">
+                          2. Zal Xəritəsindən Yer Seçin (60 yer)
+                        </p>
+
+                        <div className="flex flex-wrap items-center gap-4 text-[11px] text-[#9CA8B3]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="w-3 h-3 border border-white/30 bg-[#090E13] inline-block" />
+                            Boş
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="w-3 h-3 bg-[#D4A359] inline-block" />
+                            Seçilib
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="w-3 h-3 bg-[#D97706]/40 border border-[#D97706] inline-block" />
+                            Müvəqqəti Bron
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="w-3 h-3 bg-white/10 inline-block opacity-45" />
+                            Satılıb
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Cinema Screen */}
+                      <div className="max-w-lg mx-auto text-center">
+                        <div className="h-1.5 bg-gradient-to-r from-transparent via-[#15516E] to-transparent mb-1.5" />
+                        <p className="font-mono text-[9px] tracking-[0.3em] uppercase text-[#9CA8B3]/70">
+                          EKRAN · SƏHNƏ
+                        </p>
+                      </div>
+
+                      {/* Seat Rows A-F */}
+                      <div className="space-y-2.5 overflow-x-auto pb-2">
+                        {filmConfig.premiere.seatRows.map((rowDef) => (
+                          <div
+                            key={rowDef.row}
+                            className="flex items-center justify-between gap-2 min-w-[460px]"
                           >
-                            <p className="text-xs font-medium text-[#F2EFE9]">{tier.name}</p>
-                            <p className="mt-1 text-[11px] leading-snug text-[#9CA8B3]">
-                              {tier.desc}
-                            </p>
+                            <div className="w-28 shrink-0 text-left">
+                              <span className="font-mono text-xs text-[#F2EFE9] font-semibold">
+                                {rowDef.row} sırası
+                              </span>
+                              <span className="block text-[10px] text-[#9CA8B3]">
+                                {rowDef.tierName} · {rowDef.priceAzn} AZN
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 sm:gap-2">
+                              {Array.from({ length: rowDef.seatsPerRow }, (_, i) => {
+                                const seatId = `${rowDef.row}${i + 1}`;
+                                const lock = seatLocks[seatId];
+                                const isSold = lock?.status === 'sold';
+                                const isHeld =
+                                  lock?.status === 'held' &&
+                                  lock.holdExpiresAt &&
+                                  lock.holdExpiresAt.toMillis() > nowMs;
+                                const isSelected = selectedSeats.includes(seatId);
+                                const unavailable = isSold || isHeld;
+
+                                return (
+                                  <button
+                                    key={seatId}
+                                    type="button"
+                                    disabled={unavailable}
+                                    onClick={() => handleToggleSeat(seatId)}
+                                    title={`${seatId} — ${rowDef.tierName} (${rowDef.priceAzn} AZN)`}
+                                    className={`w-8 h-8 sm:w-9 sm:h-9 font-mono text-[10px] border transition-colors ${
+                                      isSold
+                                        ? 'bg-white/8 border-white/10 text-white/25 cursor-not-allowed line-through'
+                                        : isHeld
+                                          ? 'bg-[#D97706]/25 border-[#D97706]/70 text-[#FCD34D] cursor-not-allowed'
+                                          : isSelected
+                                            ? 'bg-[#D4A359] border-[#E8C282] text-[#050709] font-bold cursor-pointer'
+                                            : rowDef.tierId === 'qala'
+                                              ? 'bg-[#0D1A24] border-[#15516E]/70 hover:border-[#D4A359] text-[#F2EFE9] cursor-pointer'
+                                              : 'bg-[#090E13] border-white/20 hover:border-[#D4A359] text-[#F2EFE9] cursor-pointer'
+                                    }`}
+                                  >
+                                    {seatId}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* 3. Summary & Customer Details */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                      <div className="lg:col-span-5 bg-[#050709] border border-[#15516E]/50 p-5 space-y-3">
+                        <p className="text-[10px] tracking-[0.22em] uppercase text-[#D4A359]">
+                          Sifariş Xülasəsi
+                        </p>
+                        <div className="flex justify-between text-xs border-b border-white/10 pb-2.5">
+                          <span className="text-[#9CA8B3]">Seans:</span>
+                          <span className="text-[#F2EFE9] font-medium text-right">
+                            {activeShowtime.label}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-xs border-b border-white/10 pb-2.5">
+                          <span className="text-[#9CA8B3]">Seçilmiş yerlər:</span>
+                          <span className="font-mono text-[#E8C282] text-right">
+                            {selectedSeats.length > 0 ? selectedSeats.join(', ') : 'Seçilməyib'}
+                          </span>
+                        </div>
+                        {selectedSeats.length > 0 && (
+                          <div className="flex justify-between text-xs border-b border-white/10 pb-2.5">
+                            <span className="text-[#9CA8B3]">Kateqoriya:</span>
+                            <span className="text-[#F2EFE9]">{tierSummary}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between items-baseline pt-1">
+                          <span className="text-xs uppercase tracking-[0.18em] text-[#9CA8B3]">
+                            Ümumi Məbləğ:
+                          </span>
+                          <span className="font-display text-3xl text-[#E8C282] tabular-nums">
+                            {totalAmount} AZN
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="lg:col-span-7 space-y-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div>
+                            <label
+                              htmlFor="premiere-name"
+                              className="block text-[10px] tracking-[0.22em] uppercase text-[#9CA8B3] mb-2"
+                            >
+                              Ad və Soyad *
+                            </label>
+                            <input
+                              id="premiere-name"
+                              type="text"
+                              value={customerName}
+                              onChange={(e) => setCustomerName(e.target.value)}
+                              placeholder="Məs: Aydın Rzayev"
+                              className="w-full min-h-[44px] px-3.5 bg-[#050709] border border-white/15 focus:border-[#15516E] text-sm text-[#F2EFE9] placeholder:text-[#9CA8B3]/45 outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label
+                              htmlFor="premiere-phone"
+                              className="block text-[10px] tracking-[0.22em] uppercase text-[#9CA8B3] mb-2"
+                            >
+                              WhatsApp Nömrəniz *
+                            </label>
+                            <input
+                              id="premiere-phone"
+                              type="tel"
+                              value={customerPhone}
+                              onChange={(e) => setCustomerPhone(e.target.value)}
+                              placeholder="+994 50 123 45 67"
+                              className="w-full min-h-[44px] px-3.5 bg-[#050709] border border-white/15 focus:border-[#15516E] text-sm text-[#F2EFE9] placeholder:text-[#9CA8B3]/45 outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="premiere-email"
+                            className="block text-[10px] tracking-[0.22em] uppercase text-[#9CA8B3] mb-2"
+                          >
+                            E-poçt Ünvanı (Biletin e-poçta göndərilməsi üçün)
+                          </label>
+                          <input
+                            id="premiere-email"
+                            type="email"
+                            value={customerEmail}
+                            onChange={(e) => setCustomerEmail(e.target.value)}
+                            placeholder="ad@numune.az"
+                            className="w-full min-h-[44px] px-3.5 bg-[#050709] border border-white/15 focus:border-[#15516E] text-sm text-[#F2EFE9] placeholder:text-[#9CA8B3]/45 outline-none"
+                          />
+                        </div>
+
+                        {errorMsg && <p className="text-xs text-[#FCA5A5]">{errorMsg}</p>}
+
+                        <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => setModalOpen(false)}
+                            className="min-h-[46px] px-5 text-[11px] tracking-[0.2em] uppercase text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
+                          >
+                            Ləğv et
                           </button>
-                        );
-                      })}
+                          <button
+                            type="submit"
+                            disabled={bookingBusy || selectedSeats.length === 0}
+                            className="min-h-[46px] px-7 inline-flex items-center gap-2.5 bg-[#15803D] hover:bg-[#16A34A] disabled:opacity-50 text-[#F2EFE9] text-[11px] tracking-[0.2em] uppercase font-semibold transition-colors cursor-pointer"
+                          >
+                            <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                            <span>
+                              {bookingBusy
+                                ? 'Bron edilir...'
+                                : 'WhatsApp vasitəsilə ödəniş et'}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label
-                        htmlFor="premiere-name"
-                        className="block text-[10px] tracking-[0.22em] uppercase text-[#9CA8B3] mb-2"
-                      >
-                        Ad və Soyad
-                      </label>
-                      <input
-                        id="premiere-name"
-                        type="text"
-                        value={guestName}
-                        onChange={(e) => setGuestName(e.target.value)}
-                        placeholder="Məs: Aydın Rzayev"
-                        className="w-full min-h-[44px] px-3.5 bg-[#050709] border border-white/15 focus:border-[#15516E] text-sm text-[#F2EFE9] placeholder:text-[#9CA8B3]/45 outline-none transition-colors"
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor="premiere-email"
-                        className="block text-[10px] tracking-[0.22em] uppercase text-[#9CA8B3] mb-2"
-                      >
-                        E-poçt Ünvanı
-                      </label>
-                      <input
-                        id="premiere-email"
-                        type="email"
-                        value={guestEmail}
-                        onChange={(e) => setGuestEmail(e.target.value)}
-                        placeholder="ad@numune.az"
-                        className="w-full min-h-[44px] px-3.5 bg-[#050709] border border-white/15 focus:border-[#15516E] text-sm text-[#F2EFE9] placeholder:text-[#9CA8B3]/45 outline-none transition-colors"
-                      />
-                    </div>
-                  </div>
-
-                  {errorMsg && <p className="text-xs text-[#E07A85]">{errorMsg}</p>}
-
-                  <div className="flex items-center justify-end gap-4 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setModalOpen(false)}
-                      className="min-h-[44px] px-5 text-[11px] tracking-[0.22em] uppercase text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
-                    >
-                      Ləğv et
-                    </button>
-                    <button
-                      type="submit"
-                      className="min-h-[44px] px-7 bg-[#D4A359] hover:bg-[#E8C282] text-[#050709] text-[11px] tracking-[0.22em] uppercase font-semibold transition-colors cursor-pointer"
-                    >
-                      DƏVƏTNAMƏ YARAT
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                /* Generated Digital Premiere Pass */
-                <div className="space-y-6">
-                  <div className="flex items-center gap-3 text-[#D4A359]">
-                    <span className="w-7 h-7 rounded-full border border-[#D4A359]/60 inline-flex items-center justify-center">
-                      <Check className="w-4 h-4" aria-hidden="true" />
-                    </span>
-                    <span className="text-[11px] tracking-[0.24em] uppercase">
-                      İlkin Qeydiyyat Təsdiqləndi
-                    </span>
-                  </div>
-
-                  <div className="relative bg-[#050709] border border-[#15516E] p-6 space-y-5 overflow-hidden">
-                    {/* Cinema Ticket Side Perforation Notches */}
-                    <span
-                      aria-hidden="true"
-                      className="absolute -left-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-[#090E13] border-r border-[#15516E]"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="absolute -right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-[#090E13] border-l border-[#15516E]"
-                    />
-
-                    <div className="flex items-start justify-between gap-4 border-b border-dashed border-white/15 pb-4">
+                  </form>
+                ) : liveStatus?.status === 'approved' && approvedTicket ? (
+                  /* APPROVED -> AUTOMATIC QR TICKET DISPLAY */
+                  <div className="space-y-6">
+                    <div className="bg-[#081C11] border border-[#16A34A] p-4 flex items-center gap-3 text-[#4ADE80]">
+                      <Sparkles className="w-5 h-5 shrink-0" aria-hidden="true" />
                       <div>
-                        <p className="font-display text-3xl tracking-[0.16em] text-[#F2EFE9]">
-                          {filmConfig.meta.title}
+                        <p className="text-xs tracking-[0.2em] uppercase font-semibold">
+                          Ödənişiniz Təsdiqləndi — QR Biletiniz Hazırdır!
                         </p>
-                        <p className="mt-1 text-[11px] tracking-[0.2em] uppercase text-[#9CA8B3]">
-                          {filmConfig.premiere.venue}
+                        <p className="text-xs text-[#D1FAE5]/85 mt-0.5">
+                          Bilet linkini kopyalayın və ya QR kodu telefonunuza yükləyin. Qapıda bu QR
+                          kod skan ediləcək.
                         </p>
                       </div>
-                      <span className="font-mono text-xs tracking-[0.18em] text-[#E8C282] tabular-nums">
-                        {passCode}
+                    </div>
+
+                    <QrTicketCard ticket={approvedTicket} />
+
+                    <div className="flex items-center justify-between pt-2">
+                      <button
+                        type="button"
+                        onClick={resetBookingFlow}
+                        className="text-[11px] tracking-[0.2em] uppercase text-[#9CA8B3] hover:text-[#E8C282] cursor-pointer"
+                      >
+                        Yeni bilet al
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setModalOpen(false)}
+                        className="min-h-[42px] px-6 border border-[#D4A359]/50 hover:bg-[#D4A359] hover:text-[#050709] text-[#E8C282] text-[11px] tracking-[0.22em] uppercase cursor-pointer"
+                      >
+                        Bağla
+                      </button>
+                    </div>
+                  </div>
+                ) : liveStatus?.status === 'cancelled' ? (
+                  /* CANCELLED */
+                  <div className="bg-[#230B0E] border border-[#DC2626] p-7 text-center space-y-4">
+                    <p className="font-display text-2xl text-[#F2EFE9]">
+                      Sifariş Ləğv Edildi ({pendingOrder.paymentCode})
+                    </p>
+                    <p className="text-sm text-[#FECACA]">
+                      Ödəniş müddəti bitdiyi və ya admin tərəfindən ləğv edildiyi üçün seçilmiş
+                      yerlər yenidən satışa açıldı.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={resetBookingFlow}
+                      className="min-h-[44px] px-6 bg-[#15516E] text-xs tracking-[0.2em] uppercase text-[#F2EFE9] cursor-pointer"
+                    >
+                      Yenidən Yer Seç
+                    </button>
+                  </div>
+                ) : (
+                  /* PENDING WHATSAPP PAYMENT & 20-MIN HOLD COUNTDOWN */
+                  <div className="space-y-6">
+                    <div className="bg-[#050709] border border-[#D4A359]/60 p-5 flex flex-wrap items-center justify-between gap-4">
+                      <div>
+                        <p className="text-[10px] tracking-[0.24em] uppercase text-[#D4A359]">
+                          MÜVƏQQƏTİ BRON AKTİVDİR
+                        </p>
+                        <p className="mt-1 font-mono text-2xl text-[#E8C282] font-bold tabular-nums">
+                          Ödəniş Kodu: {pendingOrder.paymentCode}
+                        </p>
+                        <p className="mt-1 text-xs text-[#9CA8B3]">
+                          Yerlər ({pendingOrder.seats.join(', ')}) {bookingSettings.holdMinutes}{' '}
+                          dəqiqəlik yalnız sizin adınıza saxlanılır.
+                        </p>
+                      </div>
+
+                      <div className="bg-[#090E13] border border-[#D4A359]/40 px-5 py-3 text-center">
+                        <div className="inline-flex items-center gap-1.5 text-[10px] tracking-[0.2em] uppercase text-[#D4A359]">
+                          <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Qalan Vaxt</span>
+                        </div>
+                        <p className="mt-1 font-mono text-2xl text-[#F2EFE9] tabular-nums">
+                          {formatHoldRemaining(holdLeftMs)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Auto-Generated WhatsApp Message */}
+                    <div className="bg-[#050709] border border-white/12 p-5 space-y-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-xs tracking-[0.2em] uppercase text-[#F2EFE9]">
+                          Avtomatik Hazırlanan WhatsApp Mesajı
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyWaMessage()}
+                          className="inline-flex items-center gap-1.5 text-[11px] text-[#E8C282] hover:underline cursor-pointer"
+                        >
+                          {copiedMsg ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-[#16A34A]" aria-hidden="true" />
+                              <span>Kopyalandı</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Mətni Kopyala</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#F2EFE9] bg-[#090E13] border border-white/10 p-4">
+                        {waMessage}
+                      </pre>
+
+                      <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+                        <p className="text-xs text-[#9CA8B3] max-w-md">
+                          Mesajı WhatsApp-la göndərdikdən sonra sizə kart məlumatı veriləcək.
+                          Ödənişi etdikdən dərhal sonra admin təsdiqləyəcək və QR biletiniz burada
+                          avtomatik açılacaq.
+                        </p>
+
+                        <a
+                          href={buildWhatsAppUrl(bookingSettings.whatsappNumber, waMessage)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[48px] px-7 inline-flex items-center gap-2.5 bg-[#15803D] hover:bg-[#16A34A] text-[#F2EFE9] text-xs font-semibold tracking-[0.18em] uppercase transition-colors"
+                        >
+                          <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                          <span>WhatsApp-da Mesajı Göndər</span>
+                        </a>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs pt-1">
+                      <span className="inline-flex items-center gap-2 text-[#67B7DC]">
+                        <span className="w-2 h-2 rounded-full bg-[#67B7DC] animate-pulse" />
+                        Ödəniş təsdiqi canlı izlənilir...
                       </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4 text-xs">
-                      <div>
-                        <p className="text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3]">
-                          Qonaq
-                        </p>
-                        <p className="mt-1 text-[#F2EFE9] font-medium">{guestName}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3]">
-                          Kateqoriya
-                        </p>
-                        <p className="mt-1 text-[#E8C282] font-medium">{activeTierObj.name}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3]">
-                          Tarix
-                        </p>
-                        <p className="mt-1 text-[#F2EFE9]">{filmConfig.premiere.date}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3]">
-                          Əlaqə
-                        </p>
-                        <p className="mt-1 text-[#F2EFE9] truncate">{guestEmail}</p>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={resetBookingFlow}
+                        className="text-[11px] tracking-[0.18em] uppercase text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
+                      >
+                        Yeni sifariş
+                      </button>
                     </div>
                   </div>
+                )
+              ) : (
+                /* TAB: ORDER / TICKET LOOKUP */
+                <div className="space-y-6">
+                  <form onSubmit={(e) => void handleLookupSubmit(e)} className="space-y-3">
+                    <label
+                      htmlFor="ticket-lookup-input"
+                      className="block text-xs tracking-[0.2em] uppercase text-[#9CA8B3]"
+                    >
+                      Ödəniş Kodu (UCR-...) və ya Bilet Kodu (TKT-...) daxil edin
+                    </label>
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <input
+                        id="ticket-lookup-input"
+                        type="text"
+                        value={lookupCode}
+                        onChange={(e) => setLookupCode(e.target.value)}
+                        placeholder="Məs: UCR-7K9P2A və ya TKT-..."
+                        className="flex-1 min-h-[46px] px-4 bg-[#050709] border border-white/15 focus:border-[#15516E] font-mono text-sm text-[#F2EFE9] outline-none"
+                      />
+                      <button
+                        type="submit"
+                        disabled={lookupBusy || !lookupCode.trim()}
+                        className="min-h-[46px] px-7 bg-[#D4A359] hover:bg-[#E8C282] disabled:opacity-50 text-[#050709] text-xs font-semibold tracking-[0.2em] uppercase cursor-pointer"
+                      >
+                        {lookupBusy ? 'Axtarılır...' : 'Yoxla'}
+                      </button>
+                    </div>
+                  </form>
 
-                  <div className="flex items-center justify-between gap-4">
-                    <button
-                      type="button"
-                      onClick={resetReservation}
-                      className="text-[11px] tracking-[0.2em] uppercase text-[#9CA8B3] hover:text-[#E8C282] cursor-pointer"
-                    >
-                      Yeni qeydiyyat
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setModalOpen(false)}
-                      className="min-h-[44px] px-7 border border-[#D4A359]/50 hover:bg-[#D4A359] hover:text-[#050709] text-[#E8C282] text-[11px] tracking-[0.24em] uppercase transition-colors cursor-pointer"
-                    >
-                      Bağla
-                    </button>
-                  </div>
+                  {lookupError && <p className="text-xs text-[#FCA5A5]">{lookupError}</p>}
+
+                  {lookupOrderStatus && lookupOrderStatus.status === 'pending' && (
+                    <div className="bg-[#050709] border border-[#D4A359]/60 p-6 space-y-2">
+                      <p className="font-mono text-xs text-[#E8C282]">
+                        {lookupOrderStatus.orderCode} · ÖDƏNİŞ GÖZLƏNİLİR
+                      </p>
+                      <p className="text-sm text-[#9CA8B3]">
+                        Sifarişiniz hələ admin tərəfindən təsdiqlənməyib. Ödəniş təsdiqləndiyi an
+                        QR biletiniz avtomatik burada görünəcək.
+                      </p>
+                    </div>
+                  )}
+
+                  {lookupOrderStatus && lookupOrderStatus.status === 'cancelled' && (
+                    <div className="bg-[#230B0E] border border-[#DC2626] p-6">
+                      <p className="font-mono text-xs text-[#FCA5A5]">
+                        {lookupOrderStatus.orderCode} · LƏĞV EDİLİB
+                      </p>
+                      <p className="text-sm text-[#FECACA] mt-1">
+                        Bu sifariş ləğv olunub və bron edilmiş yerlər boşaldılıb.
+                      </p>
+                    </div>
+                  )}
+
+                  {lookupTicket && <QrTicketCard ticket={lookupTicket} />}
                 </div>
               )}
             </motion.div>

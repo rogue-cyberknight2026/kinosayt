@@ -289,16 +289,31 @@ export const filmConfig = {
   ] satisfies GalleryEntry[],
 
   premiere: {
-    targetIsoDate: '2027-04-01T20:00:00+04:00',
+    targetIsoDate: '2027-04-02T19:00:00+04:00',
     date: 'Aprel 2027',
     venue: 'Şirvan Şəhər Kinoteatrı (Şirvan Klub)',
-    ctaLabel: 'İLKİN BİLET REZERVASİYASI',
-    noticeTitle: 'Premyera Dəvətnaməsi və İlkin Rezervasiya',
+    ctaLabel: 'BİLET AL VƏ YER SEÇ',
+    noticeTitle: 'Bilet Rezervasiyası və Yer Seçimi',
     noticeBody:
-      'Kənan Vəliyevin «UÇURUM» filminin qala gecəsi üçün yerinizi öncədən qeydiyyatdan keçirin. Satış açılan anda şəxsi dəvət kodunuz göndəriləcək.',
+      'Seansı və zalda istədiyiniz yerləri seçin. WhatsApp vasitəsilə ödəniş etdikdən sonra yerləriniz 20 dəqiqəlik müvəqqəti bron ediləcək və ödəniş təsdiqlənən kimi QR kodlu biletiniz yaradılacaq.',
+    defaultWhatsappNumber: '994500000000',
+    holdMinutes: 20,
+    showtimes: [
+      { id: 's1', label: '02 Aprel 2027 · 19:00', tag: 'Qala Gecəsi' },
+      { id: 's2', label: '03 Aprel 2027 · 18:30', tag: 'Axşam Seansı' },
+      { id: 's3', label: '04 Aprel 2027 · 20:00', tag: 'Əsas Nümayiş' },
+    ],
+    seatRows: [
+      { row: 'A', tierId: 'qala', tierName: 'Qala Gecəsi', priceAzn: 15, seatsPerRow: 10 },
+      { row: 'B', tierId: 'qala', tierName: 'Qala Gecəsi', priceAzn: 15, seatsPerRow: 10 },
+      { row: 'C', tierId: 'standard', tierName: 'Əsas Zal', priceAzn: 10, seatsPerRow: 10 },
+      { row: 'D', tierId: 'standard', tierName: 'Əsas Zal', priceAzn: 10, seatsPerRow: 10 },
+      { row: 'E', tierId: 'standard', tierName: 'Əsas Zal', priceAzn: 10, seatsPerRow: 10 },
+      { row: 'F', tierId: 'standard', tierName: 'Əsas Zal', priceAzn: 10, seatsPerRow: 10 },
+    ],
     ticketTiers: [
-      { id: 'qala', name: 'Qala Gecəsi', desc: 'Ssenarist və heyətlə görüş + Ssenari bukleti' },
-      { id: 'standard', name: 'Əsas Zal', desc: 'Premyera günü ilk nümayiş sessiyası' },
+      { id: 'qala', name: 'Qala Gecəsi', desc: 'A–B sıralar · 15 AZN / yer' },
+      { id: 'standard', name: 'Əsas Zal', desc: 'C–F sıralar · 10 AZN / yer' },
     ],
   },
 };

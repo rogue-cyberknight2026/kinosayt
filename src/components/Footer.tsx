@@ -1,7 +1,12 @@
-import { Heart } from 'lucide-react';
+import { Heart, QrCode, Shield } from 'lucide-react';
 import { filmConfig } from '../config/filmConfig';
 
-export function Footer() {
+interface FooterProps {
+  onOpenAdmin?: () => void;
+  onOpenGate?: () => void;
+}
+
+export function Footer({ onOpenAdmin, onOpenGate }: FooterProps) {
   return (
     <footer className="bg-[#050709] border-t border-white/8 py-16 sm:py-20">
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14">
@@ -15,12 +20,36 @@ export function Footer() {
             </p>
           </div>
 
-          <a
-            href={`mailto:${filmConfig.meta.contactEmail}`}
-            className="text-[11px] tracking-[0.2em] uppercase text-[#9CA8B3] hover:text-[#F2EFE9] transition-colors"
-          >
-            Mətbuat və Festival Əlaqəsi
-          </a>
+          <div className="flex flex-wrap items-center gap-5">
+            {onOpenGate && (
+              <button
+                type="button"
+                onClick={onOpenGate}
+                className="inline-flex items-center gap-1.5 text-[11px] tracking-[0.18em] uppercase text-[#9CA8B3]/80 hover:text-[#E8C282] transition-colors cursor-pointer"
+              >
+                <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Nəzarət-Buraxılış</span>
+              </button>
+            )}
+
+            {onOpenAdmin && (
+              <button
+                type="button"
+                onClick={onOpenAdmin}
+                className="inline-flex items-center gap-1.5 text-[11px] tracking-[0.18em] uppercase text-[#9CA8B3]/80 hover:text-[#E8C282] transition-colors cursor-pointer"
+              >
+                <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Admin Panel</span>
+              </button>
+            )}
+
+            <a
+              href={`mailto:${filmConfig.meta.contactEmail}`}
+              className="text-[11px] tracking-[0.2em] uppercase text-[#9CA8B3] hover:text-[#F2EFE9] transition-colors"
+            >
+              Mətbuat və Festival Əlaqəsi
+            </a>
+          </div>
         </div>
 
         <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#9CA8B3]/75">

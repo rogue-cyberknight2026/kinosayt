@@ -210,19 +210,19 @@ export function TrailerModal({ isOpen, initialTime = 0, onClose }: TrailerModalP
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.4 }}
-          className="fixed inset-0 z-50 bg-[#040608]/98 flex flex-col items-center justify-center p-4 sm:p-8"
+          className="fixed inset-0 z-50 bg-[#040203]/98 flex flex-col items-center justify-center p-4 sm:p-8"
         >
-          <div ref={containerRef} className="relative w-full max-w-6xl bg-[#050709] flex flex-col">
+          <div ref={containerRef} className="relative w-full max-w-6xl bg-[#060405] flex flex-col">
             {/* Minimal Top Header */}
             <div className="flex items-center justify-between py-3 px-2 sm:px-0">
               <div className="flex items-center gap-3">
-                <span className="font-display text-xl tracking-[0.18em] text-[#F2EFE9]">
+                <span className="font-display text-xl tracking-[0.18em] text-[#F3ECEA]">
                   {filmConfig.meta.title}
                 </span>
-                <span aria-hidden="true" className="text-[#15516E]">
+                <span aria-hidden="true" className="text-[#9E1B2B]">
                   ·
                 </span>
-                <span className="text-[11px] tracking-[0.22em] uppercase text-[#9CA8B3]">
+                <span className="text-[11px] tracking-[0.22em] uppercase text-[#A89C9E]">
                   {activeChapter.sceneTag}
                 </span>
               </div>
@@ -231,14 +231,14 @@ export function TrailerModal({ isOpen, initialTime = 0, onClose }: TrailerModalP
                 type="button"
                 onClick={onClose}
                 aria-label="Treyleri bağla"
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-[#9CA8B3] hover:text-[#F2EFE9] transition-colors cursor-pointer"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-[#A89C9E] hover:text-[#F3ECEA] transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* 2.39:1 Screening Frame */}
-            <div className="relative aspect-[16/9] sm:aspect-[2.39/1] w-full bg-[#030406] overflow-hidden flex items-center justify-center border border-[#15516E]/45">
+            <div className="relative aspect-[16/9] sm:aspect-[2.39/1] w-full bg-[#040203] overflow-hidden flex items-center justify-center border border-[#9E1B2B]/55">
               {hasRealVideo ? (
                 <video
                   ref={videoRef}
@@ -277,7 +277,7 @@ export function TrailerModal({ isOpen, initialTime = 0, onClose }: TrailerModalP
 
                   <div
                     aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-[#050709]/95 via-[#050709]/35 to-[#050709]/65"
+                    className="absolute inset-0 bg-gradient-to-t from-[#060405]/95 via-[#060405]/35 to-[#060405]/65"
                   />
                   <div aria-hidden="true" className="absolute inset-0 film-grain pointer-events-none" />
 
@@ -291,16 +291,16 @@ export function TrailerModal({ isOpen, initialTime = 0, onClose }: TrailerModalP
                         transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
                         className="max-w-3xl space-y-3"
                       >
-                        <p className="font-mono text-[10px] tracking-[0.28em] uppercase text-[#D4A359]">
+                        <p className="font-mono text-[10px] tracking-[0.28em] uppercase text-[#E0485A]">
                           {activeChapter.sceneTag}
                         </p>
-                        <p className="font-display text-3xl sm:text-5xl md:text-6xl tracking-[0.1em] text-[#F2EFE9] font-normal">
+                        <p className="font-display text-3xl sm:text-5xl md:text-6xl tracking-[0.1em] text-[#F3ECEA] font-normal">
                           {activeChapter.intertitle}
                         </p>
-                        <p className="font-display italic text-lg sm:text-2xl text-[#E8C282]">
+                        <p className="font-display italic text-lg sm:text-2xl text-[#F06A78]">
                           {activeChapter.dialogue}
                         </p>
-                        <p className="text-xs tracking-[0.14em] uppercase text-[#9CA8B3]">
+                        <p className="text-xs tracking-[0.14em] uppercase text-[#A89C9E]">
                           {activeChapter.subtitle}
                         </p>
                       </motion.div>
@@ -310,35 +310,10 @@ export function TrailerModal({ isOpen, initialTime = 0, onClose }: TrailerModalP
               )}
             </div>
 
-            {/* 6-Scene Chapter Jump Strip */}
-            {!hasRealVideo && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-3">
-                {filmConfig.media.teaserChapters.map((chapter, idx) => {
-                  const isCurrent = activeChapter.timeStart === chapter.timeStart;
-                  return (
-                    <button
-                      key={chapter.intertitle}
-                      type="button"
-                      onClick={() => handleSeek(chapter.timeStart + 0.05)}
-                      className={`px-3 py-2 text-left border transition-colors cursor-pointer truncate ${
-                        isCurrent
-                          ? 'border-[#15516E] bg-[#0B1822] text-[#E8C282]'
-                          : 'border-white/8 bg-[#050709] text-[#9CA8B3] hover:border-white/20 hover:text-[#F2EFE9]'
-                      }`}
-                    >
-                      <span className="font-mono text-[10px] tracking-[0.14em] block tabular-nums truncate">
-                        {String(idx + 1).padStart(2, '0')} · {chapter.intertitle}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
             {/* Minimal Theatre Controls */}
             <div className="py-4 px-2 sm:px-0 space-y-3.5">
               <div className="flex items-center gap-4">
-                <span className="font-mono text-[11px] tabular-nums text-[#9CA8B3] w-11">
+                <span className="font-mono text-[11px] tabular-nums text-[#A89C9E] w-11">
                   {formatTime(currentTime)}
                 </span>
                 <input
@@ -349,9 +324,9 @@ export function TrailerModal({ isOpen, initialTime = 0, onClose }: TrailerModalP
                   step={0.1}
                   value={currentTime}
                   onChange={(e) => handleSeek(parseFloat(e.target.value))}
-                  className="w-full h-1 bg-white/15 accent-[#15516E] cursor-pointer"
+                  className="w-full h-1 bg-white/15 accent-[#B91C2E] cursor-pointer"
                 />
-                <span className="font-mono text-[11px] tabular-nums text-[#9CA8B3] w-11 text-right">
+                <span className="font-mono text-[11px] tabular-nums text-[#A89C9E] w-11 text-right">
                   {formatTime(duration)}
                 </span>
               </div>
@@ -362,7 +337,7 @@ export function TrailerModal({ isOpen, initialTime = 0, onClose }: TrailerModalP
                     type="button"
                     onClick={togglePlay}
                     aria-label={isPlaying ? 'Fasilə ver' : 'Oynat'}
-                    className="min-h-[40px] px-4 inline-flex items-center gap-2 text-[11px] tracking-[0.2em] uppercase text-[#F2EFE9] hover:text-[#E8C282] border border-white/15 hover:border-[#D4A359]/50 transition-colors cursor-pointer"
+                    className="min-h-[40px] px-4 inline-flex items-center gap-2 text-[11px] tracking-[0.2em] uppercase text-[#F3ECEA] hover:text-[#F06A78] border border-white/15 hover:border-[#E0485A]/60 transition-colors cursor-pointer"
                   >
                     {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                     <span>{isPlaying ? 'Fasilə' : 'Oynat'}</span>
@@ -372,21 +347,21 @@ export function TrailerModal({ isOpen, initialTime = 0, onClose }: TrailerModalP
                     type="button"
                     onClick={toggleMute}
                     aria-label={isMuted ? 'Səsi aç' : 'Səsi bağla'}
-                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-[#9CA8B3] hover:text-[#F2EFE9] border border-white/15 transition-colors cursor-pointer"
+                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-[#A89C9E] hover:text-[#F3ECEA] border border-white/15 transition-colors cursor-pointer"
                   >
                     {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                   </button>
                 </div>
 
                 <div className="flex items-center gap-4">
-                  <span className="hidden sm:inline text-[10px] font-mono tracking-[0.16em] uppercase text-[#9CA8B3]/65">
+                  <span className="hidden sm:inline text-[10px] font-mono tracking-[0.16em] uppercase text-[#A89C9E]/70">
                     SPACE · Oynat &nbsp;|&nbsp; F · Tam ekran &nbsp;|&nbsp; ESC · Bağla
                   </span>
                   <button
                     type="button"
                     onClick={toggleFullscreen}
                     aria-label={isFullscreen ? 'Tam ekrandan çıx' : 'Tam ekran'}
-                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-[#9CA8B3] hover:text-[#F2EFE9] border border-white/15 transition-colors cursor-pointer"
+                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-[#A89C9E] hover:text-[#F3ECEA] border border-white/15 transition-colors cursor-pointer"
                   >
                     {isFullscreen ? (
                       <Minimize2 className="w-4 h-4" />

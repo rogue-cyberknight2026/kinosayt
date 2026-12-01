@@ -330,17 +330,17 @@ export function PremiereSection() {
   return (
     <section
       id="premyera"
-      className="relative py-28 sm:py-40 bg-[#050709] overflow-hidden"
+      className="relative py-28 sm:py-40 bg-[#060405] overflow-hidden"
     >
       <div aria-hidden="true" className="editorial-divider absolute top-0 inset-x-0" />
 
-      {/* Atmospheric Petrol-Teal & Streetlamp Amber Stage Spotlight */}
+      {/* Atmospheric Crimson Spotlight */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(680px circle at 50% 42%, rgba(21, 81, 110, 0.24), rgba(212, 163, 89, 0.06) 45%, transparent 72%)',
+            'radial-gradient(680px circle at 50% 42%, rgba(158, 27, 43, 0.25), rgba(224, 72, 90, 0.06) 45%, transparent 72%)',
         }}
       />
 
@@ -352,11 +352,11 @@ export function PremiereSection() {
           transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
           className="max-w-3xl mx-auto text-center"
         >
-          <p className="text-[11px] tracking-[0.32em] uppercase text-[#D4A359] mb-5">
+          <p className="text-[11px] tracking-[0.32em] uppercase text-[#E0485A] mb-5">
             05 · {filmConfig.premiere.date} · {filmConfig.premiere.venue}
           </p>
 
-          <h2 className="font-display italic text-3xl sm:text-5xl font-normal text-[#F2EFE9] text-balance leading-[1.18]">
+          <h2 className="font-display italic text-3xl sm:text-5xl font-normal text-[#F3ECEA] text-balance leading-[1.18]">
             “{filmConfig.meta.subTagline}”
           </h2>
 
@@ -370,10 +370,10 @@ export function PremiereSection() {
                 key={unit.label}
                 className="text-center border-r last:border-r-0 border-white/8 px-2"
               >
-                <p className="font-display text-3xl sm:text-5xl text-[#F2EFE9] tabular-nums">
+                <p className="font-display text-3xl sm:text-5xl text-[#F3ECEA] tabular-nums">
                   {unit.value}
                 </p>
-                <p className="mt-1.5 font-mono text-[9px] sm:text-[10px] tracking-[0.26em] uppercase text-[#D4A359]">
+                <p className="mt-1.5 font-mono text-[9px] sm:text-[10px] tracking-[0.26em] uppercase text-[#E0485A]">
                   {unit.label}
                 </p>
               </div>
@@ -387,13 +387,13 @@ export function PremiereSection() {
                 setModalMode('book');
                 setModalOpen(true);
               }}
-              className="group relative overflow-hidden inline-flex items-center justify-center gap-3 min-h-[52px] px-10 py-3.5 bg-[#15516E] hover:bg-[#1C6A8F] border border-[#2D7DA1]/40 text-[#F2EFE9] text-[11px] tracking-[0.26em] uppercase font-medium transition-all duration-300 hover:shadow-[0_0_36px_rgba(21,81,110,0.65)] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A359]"
+              className="group relative overflow-hidden inline-flex items-center justify-center gap-3 min-h-[52px] px-10 py-3.5 bg-[#9E1B2B] hover:bg-[#B91C2E] border border-[#E0485A]/45 text-[#F3ECEA] text-[11px] tracking-[0.26em] uppercase font-medium transition-all duration-300 hover:shadow-[0_0_36px_rgba(185,28,46,0.65)] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0485A]"
             >
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/18 to-transparent"
               />
-              <Ticket className="relative w-4 h-4 text-[#E8C282]" aria-hidden="true" />
+              <Ticket className="relative w-4 h-4 text-[#F3ECEA]" aria-hidden="true" />
               <span className="relative">{filmConfig.premiere.ctaLabel}</span>
             </button>
 
@@ -403,7 +403,7 @@ export function PremiereSection() {
                 setModalMode('lookup');
                 setModalOpen(true);
               }}
-              className="min-h-[52px] px-7 inline-flex items-center justify-center gap-2 border border-white/15 hover:border-[#D4A359] text-[#9CA8B3] hover:text-[#E8C282] text-[11px] tracking-[0.22em] uppercase transition-colors cursor-pointer"
+              className="min-h-[52px] px-7 inline-flex items-center justify-center gap-2 border border-white/15 hover:border-[#E0485A] text-[#A89C9E] hover:text-[#F06A78] text-[11px] tracking-[0.22em] uppercase transition-colors cursor-pointer"
             >
               <Search className="w-4 h-4" aria-hidden="true" />
               <span>Sifarişi / Bileti Yoxla</span>
@@ -423,7 +423,7 @@ export function PremiereSection() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setModalOpen(false)}
-            className="fixed inset-0 z-50 bg-[#040608]/93 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+            className="fixed inset-0 z-50 bg-[#040203]/93 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
           >
             <motion.div
               initial={{ opacity: 0, y: 16 }}
@@ -431,13 +431,13 @@ export function PremiereSection() {
               exit={{ opacity: 0, y: 10 }}
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-[#090E13] border border-[#15516E]/60 p-6 sm:p-9 space-y-6 my-auto"
+              className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-[#0D0709] border border-[#9E1B2B]/65 p-6 sm:p-9 space-y-6 my-auto"
             >
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
                 aria-label="Bağla"
-                className="absolute top-4 right-4 min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
+                className="absolute top-4 right-4 min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-[#A89C9E] hover:text-[#F3ECEA] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -445,10 +445,10 @@ export function PremiereSection() {
               {/* Header & Mode Switcher */}
               <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-5 pr-10">
                 <div>
-                  <p className="text-[10px] tracking-[0.28em] uppercase text-[#D4A359] mb-1.5">
+                  <p className="text-[10px] tracking-[0.28em] uppercase text-[#E0485A] mb-1.5">
                     {filmConfig.meta.title} · {filmConfig.premiere.venue}
                   </p>
-                  <h3 className="font-display text-2xl sm:text-3xl text-[#F2EFE9]">
+                  <h3 className="font-display text-2xl sm:text-3xl text-[#F3ECEA]">
                     {filmConfig.premiere.noticeTitle}
                   </h3>
                 </div>
@@ -459,8 +459,8 @@ export function PremiereSection() {
                     onClick={() => setModalMode('book')}
                     className={`min-h-[38px] px-4 text-[11px] tracking-[0.16em] uppercase border cursor-pointer ${
                       modalMode === 'book'
-                        ? 'bg-[#15516E] border-[#2D7DA1] text-[#F2EFE9]'
-                        : 'bg-[#050709] border-white/15 text-[#9CA8B3] hover:text-[#F2EFE9]'
+                        ? 'bg-[#9E1B2B] border-[#E0485A] text-[#F3ECEA]'
+                        : 'bg-[#060405] border-white/15 text-[#A89C9E] hover:text-[#F3ECEA]'
                     }`}
                   >
                     Bilet Al
@@ -470,8 +470,8 @@ export function PremiereSection() {
                     onClick={() => setModalMode('lookup')}
                     className={`min-h-[38px] px-4 text-[11px] tracking-[0.16em] uppercase border cursor-pointer ${
                       modalMode === 'lookup'
-                        ? 'bg-[#15516E] border-[#2D7DA1] text-[#F2EFE9]'
-                        : 'bg-[#050709] border-white/15 text-[#9CA8B3] hover:text-[#F2EFE9]'
+                        ? 'bg-[#9E1B2B] border-[#E0485A] text-[#F3ECEA]'
+                        : 'bg-[#060405] border-white/15 text-[#A89C9E] hover:text-[#F3ECEA]'
                     }`}
                   >
                     Sifarişi / Bileti Yoxla
@@ -482,13 +482,13 @@ export function PremiereSection() {
               {modalMode === 'book' ? (
                 !pendingOrder ? (
                   <form onSubmit={(e) => void handleCreateWhatsAppOrder(e)} className="space-y-6">
-                    <p className="text-xs sm:text-sm leading-relaxed text-[#9CA8B3]">
+                    <p className="text-xs sm:text-sm leading-relaxed text-[#A89C9E]">
                       {filmConfig.premiere.noticeBody}
                     </p>
 
                     {/* 1. Showtime Selector */}
                     <div className="space-y-2.5">
-                      <p className="text-[10px] tracking-[0.24em] uppercase text-[#9CA8B3]">
+                      <p className="text-[10px] tracking-[0.24em] uppercase text-[#A89C9E]">
                         1. Seans Tarixini Seçin
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -504,14 +504,14 @@ export function PremiereSection() {
                               }}
                               className={`p-3.5 text-left border transition-colors cursor-pointer ${
                                 active
-                                  ? 'border-[#D4A359] bg-[#0D2432]'
-                                  : 'border-white/12 bg-[#050709] hover:border-white/25'
+                                  ? 'border-[#E0485A] bg-[#22090D]'
+                                  : 'border-white/12 bg-[#060405] hover:border-white/25'
                               }`}
                             >
-                              <p className="font-mono text-[10px] tracking-[0.18em] uppercase text-[#D4A359]">
+                              <p className="font-mono text-[10px] tracking-[0.18em] uppercase text-[#E0485A]">
                                 {st.tag}
                               </p>
-                              <p className="mt-1 text-xs sm:text-sm font-medium text-[#F2EFE9]">
+                              <p className="mt-1 text-xs sm:text-sm font-medium text-[#F3ECEA]">
                                 {st.label}
                               </p>
                             </button>
@@ -521,19 +521,19 @@ export function PremiereSection() {
                     </div>
 
                     {/* 2. Cinema Hall Interactive Seat Map */}
-                    <div className="bg-[#050709] border border-white/12 p-4 sm:p-6 space-y-5">
+                    <div className="bg-[#060405] border border-white/12 p-4 sm:p-6 space-y-5">
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <p className="text-[10px] tracking-[0.24em] uppercase text-[#9CA8B3]">
+                        <p className="text-[10px] tracking-[0.24em] uppercase text-[#A89C9E]">
                           2. Zal Xəritəsindən Yer Seçin (60 yer)
                         </p>
 
-                        <div className="flex flex-wrap items-center gap-4 text-[11px] text-[#9CA8B3]">
+                        <div className="flex flex-wrap items-center gap-4 text-[11px] text-[#A89C9E]">
                           <span className="inline-flex items-center gap-1.5">
-                            <span className="w-3 h-3 border border-white/30 bg-[#090E13] inline-block" />
+                            <span className="w-3 h-3 border border-white/30 bg-[#0D0709] inline-block" />
                             Boş
                           </span>
                           <span className="inline-flex items-center gap-1.5">
-                            <span className="w-3 h-3 bg-[#D4A359] inline-block" />
+                            <span className="w-3 h-3 bg-[#B91C2E] border border-[#F3ECEA] inline-block" />
                             Seçilib
                           </span>
                           <span className="inline-flex items-center gap-1.5">
@@ -549,8 +549,8 @@ export function PremiereSection() {
 
                       {/* Cinema Screen */}
                       <div className="max-w-lg mx-auto text-center">
-                        <div className="h-1.5 bg-gradient-to-r from-transparent via-[#15516E] to-transparent mb-1.5" />
-                        <p className="font-mono text-[9px] tracking-[0.3em] uppercase text-[#9CA8B3]/70">
+                        <div className="h-1.5 bg-gradient-to-r from-transparent via-[#B91C2E] to-transparent mb-1.5" />
+                        <p className="font-mono text-[9px] tracking-[0.3em] uppercase text-[#A89C9E]/75">
                           EKRAN · SƏHNƏ
                         </p>
                       </div>
@@ -563,10 +563,10 @@ export function PremiereSection() {
                             className="flex items-center justify-between gap-2 min-w-[460px]"
                           >
                             <div className="w-28 shrink-0 text-left">
-                              <span className="font-mono text-xs text-[#F2EFE9] font-semibold">
+                              <span className="font-mono text-xs text-[#F3ECEA] font-semibold">
                                 {rowDef.row} sırası
                               </span>
-                              <span className="block text-[10px] text-[#9CA8B3]">
+                              <span className="block text-[10px] text-[#A89C9E]">
                                 {rowDef.tierName} · {rowDef.priceAzn} AZN
                               </span>
                             </div>
@@ -596,10 +596,10 @@ export function PremiereSection() {
                                         : isHeld
                                           ? 'bg-[#D97706]/25 border-[#D97706]/70 text-[#FCD34D] cursor-not-allowed'
                                           : isSelected
-                                            ? 'bg-[#D4A359] border-[#E8C282] text-[#050709] font-bold cursor-pointer'
+                                            ? 'bg-[#B91C2E] border-[#F3ECEA] text-[#FFFFFF] font-bold shadow-[0_0_12px_rgba(224,72,90,0.45)] cursor-pointer'
                                             : rowDef.tierId === 'qala'
-                                              ? 'bg-[#0D1A24] border-[#15516E]/70 hover:border-[#D4A359] text-[#F2EFE9] cursor-pointer'
-                                              : 'bg-[#090E13] border-white/20 hover:border-[#D4A359] text-[#F2EFE9] cursor-pointer'
+                                              ? 'bg-[#1B090D] border-[#9E1B2B]/65 hover:border-[#F06A78] text-[#F3ECEA] cursor-pointer'
+                                              : 'bg-[#0D0709] border-white/20 hover:border-[#F06A78] text-[#F3ECEA] cursor-pointer'
                                     }`}
                                   >
                                     {seatId}
@@ -614,33 +614,33 @@ export function PremiereSection() {
 
                     {/* 3. Summary & Customer Details */}
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                      <div className="lg:col-span-5 bg-[#050709] border border-[#15516E]/50 p-5 space-y-3">
-                        <p className="text-[10px] tracking-[0.22em] uppercase text-[#D4A359]">
+                      <div className="lg:col-span-5 bg-[#060405] border border-[#9E1B2B]/55 p-5 space-y-3">
+                        <p className="text-[10px] tracking-[0.22em] uppercase text-[#E0485A]">
                           Sifariş Xülasəsi
                         </p>
                         <div className="flex justify-between text-xs border-b border-white/10 pb-2.5">
-                          <span className="text-[#9CA8B3]">Seans:</span>
-                          <span className="text-[#F2EFE9] font-medium text-right">
+                          <span className="text-[#A89C9E]">Seans:</span>
+                          <span className="text-[#F3ECEA] font-medium text-right">
                             {activeShowtime.label}
                           </span>
                         </div>
                         <div className="flex justify-between text-xs border-b border-white/10 pb-2.5">
-                          <span className="text-[#9CA8B3]">Seçilmiş yerlər:</span>
-                          <span className="font-mono text-[#E8C282] text-right">
+                          <span className="text-[#A89C9E]">Seçilmiş yerlər:</span>
+                          <span className="font-mono text-[#F06A78] text-right">
                             {selectedSeats.length > 0 ? selectedSeats.join(', ') : 'Seçilməyib'}
                           </span>
                         </div>
                         {selectedSeats.length > 0 && (
                           <div className="flex justify-between text-xs border-b border-white/10 pb-2.5">
-                            <span className="text-[#9CA8B3]">Kateqoriya:</span>
-                            <span className="text-[#F2EFE9]">{tierSummary}</span>
+                            <span className="text-[#A89C9E]">Kateqoriya:</span>
+                            <span className="text-[#F3ECEA]">{tierSummary}</span>
                           </div>
                         )}
                         <div className="flex justify-between items-baseline pt-1">
-                          <span className="text-xs uppercase tracking-[0.18em] text-[#9CA8B3]">
+                          <span className="text-xs uppercase tracking-[0.18em] text-[#A89C9E]">
                             Ümumi Məbləğ:
                           </span>
-                          <span className="font-display text-3xl text-[#E8C282] tabular-nums">
+                          <span className="font-display text-3xl text-[#F06A78] tabular-nums">
                             {totalAmount} AZN
                           </span>
                         </div>
@@ -651,7 +651,7 @@ export function PremiereSection() {
                           <div>
                             <label
                               htmlFor="premiere-name"
-                              className="block text-[10px] tracking-[0.22em] uppercase text-[#9CA8B3] mb-2"
+                              className="block text-[10px] tracking-[0.22em] uppercase text-[#A89C9E] mb-2"
                             >
                               Ad və Soyad *
                             </label>
@@ -661,13 +661,13 @@ export function PremiereSection() {
                               value={customerName}
                               onChange={(e) => setCustomerName(e.target.value)}
                               placeholder="Məs: Aydın Rzayev"
-                              className="w-full min-h-[44px] px-3.5 bg-[#050709] border border-white/15 focus:border-[#15516E] text-sm text-[#F2EFE9] placeholder:text-[#9CA8B3]/45 outline-none"
+                              className="w-full min-h-[44px] px-3.5 bg-[#060405] border border-white/15 focus:border-[#B91C2E] text-sm text-[#F3ECEA] placeholder:text-[#A89C9E]/45 outline-none"
                             />
                           </div>
                           <div>
                             <label
                               htmlFor="premiere-phone"
-                              className="block text-[10px] tracking-[0.22em] uppercase text-[#9CA8B3] mb-2"
+                              className="block text-[10px] tracking-[0.22em] uppercase text-[#A89C9E] mb-2"
                             >
                               WhatsApp Nömrəniz *
                             </label>
@@ -677,7 +677,7 @@ export function PremiereSection() {
                               value={customerPhone}
                               onChange={(e) => setCustomerPhone(e.target.value)}
                               placeholder="+994 50 123 45 67"
-                              className="w-full min-h-[44px] px-3.5 bg-[#050709] border border-white/15 focus:border-[#15516E] text-sm text-[#F2EFE9] placeholder:text-[#9CA8B3]/45 outline-none"
+                              className="w-full min-h-[44px] px-3.5 bg-[#060405] border border-white/15 focus:border-[#B91C2E] text-sm text-[#F3ECEA] placeholder:text-[#A89C9E]/45 outline-none"
                             />
                           </div>
                         </div>
@@ -685,7 +685,7 @@ export function PremiereSection() {
                         <div>
                           <label
                             htmlFor="premiere-email"
-                            className="block text-[10px] tracking-[0.22em] uppercase text-[#9CA8B3] mb-2"
+                            className="block text-[10px] tracking-[0.22em] uppercase text-[#A89C9E] mb-2"
                           >
                             E-poçt Ünvanı (Biletin e-poçta göndərilməsi üçün)
                           </label>
@@ -695,7 +695,7 @@ export function PremiereSection() {
                             value={customerEmail}
                             onChange={(e) => setCustomerEmail(e.target.value)}
                             placeholder="ad@numune.az"
-                            className="w-full min-h-[44px] px-3.5 bg-[#050709] border border-white/15 focus:border-[#15516E] text-sm text-[#F2EFE9] placeholder:text-[#9CA8B3]/45 outline-none"
+                            className="w-full min-h-[44px] px-3.5 bg-[#060405] border border-white/15 focus:border-[#B91C2E] text-sm text-[#F3ECEA] placeholder:text-[#A89C9E]/45 outline-none"
                           />
                         </div>
 
@@ -705,14 +705,14 @@ export function PremiereSection() {
                           <button
                             type="button"
                             onClick={() => setModalOpen(false)}
-                            className="min-h-[46px] px-5 text-[11px] tracking-[0.2em] uppercase text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
+                            className="min-h-[46px] px-5 text-[11px] tracking-[0.2em] uppercase text-[#A89C9E] hover:text-[#F3ECEA] cursor-pointer"
                           >
                             Ləğv et
                           </button>
                           <button
                             type="submit"
                             disabled={bookingBusy || selectedSeats.length === 0}
-                            className="min-h-[46px] px-7 inline-flex items-center gap-2.5 bg-[#15803D] hover:bg-[#16A34A] disabled:opacity-50 text-[#F2EFE9] text-[11px] tracking-[0.2em] uppercase font-semibold transition-colors cursor-pointer"
+                            className="min-h-[46px] px-7 inline-flex items-center gap-2.5 bg-[#15803D] hover:bg-[#16A34A] disabled:opacity-50 text-[#F3ECEA] text-[11px] tracking-[0.2em] uppercase font-semibold transition-colors cursor-pointer"
                           >
                             <MessageCircle className="w-4 h-4" aria-hidden="true" />
                             <span>
@@ -747,14 +747,14 @@ export function PremiereSection() {
                       <button
                         type="button"
                         onClick={resetBookingFlow}
-                        className="text-[11px] tracking-[0.2em] uppercase text-[#9CA8B3] hover:text-[#E8C282] cursor-pointer"
+                        className="text-[11px] tracking-[0.2em] uppercase text-[#A89C9E] hover:text-[#F06A78] cursor-pointer"
                       >
                         Yeni bilet al
                       </button>
                       <button
                         type="button"
                         onClick={() => setModalOpen(false)}
-                        className="min-h-[42px] px-6 border border-[#D4A359]/50 hover:bg-[#D4A359] hover:text-[#050709] text-[#E8C282] text-[11px] tracking-[0.22em] uppercase cursor-pointer"
+                        className="min-h-[42px] px-6 border border-[#B91C2E]/60 hover:bg-[#9E1B2B] hover:text-[#F3ECEA] text-[#F06A78] text-[11px] tracking-[0.22em] uppercase cursor-pointer"
                       >
                         Bağla
                       </button>
@@ -763,7 +763,7 @@ export function PremiereSection() {
                 ) : liveStatus?.status === 'cancelled' ? (
                   /* CANCELLED */
                   <div className="bg-[#230B0E] border border-[#DC2626] p-7 text-center space-y-4">
-                    <p className="font-display text-2xl text-[#F2EFE9]">
+                    <p className="font-display text-2xl text-[#F3ECEA]">
                       Sifariş Ləğv Edildi ({pendingOrder.paymentCode})
                     </p>
                     <p className="text-sm text-[#FECACA]">
@@ -773,7 +773,7 @@ export function PremiereSection() {
                     <button
                       type="button"
                       onClick={resetBookingFlow}
-                      className="min-h-[44px] px-6 bg-[#15516E] text-xs tracking-[0.2em] uppercase text-[#F2EFE9] cursor-pointer"
+                      className="min-h-[44px] px-6 bg-[#9E1B2B] hover:bg-[#B91C2E] text-xs tracking-[0.2em] uppercase text-[#F3ECEA] cursor-pointer"
                     >
                       Yenidən Yer Seç
                     </button>
@@ -781,41 +781,41 @@ export function PremiereSection() {
                 ) : (
                   /* PENDING WHATSAPP PAYMENT & 20-MIN HOLD COUNTDOWN */
                   <div className="space-y-6">
-                    <div className="bg-[#050709] border border-[#D4A359]/60 p-5 flex flex-wrap items-center justify-between gap-4">
+                    <div className="bg-[#060405] border border-[#E0485A]/60 p-5 flex flex-wrap items-center justify-between gap-4">
                       <div>
-                        <p className="text-[10px] tracking-[0.24em] uppercase text-[#D4A359]">
+                        <p className="text-[10px] tracking-[0.24em] uppercase text-[#E0485A]">
                           MÜVƏQQƏTİ BRON AKTİVDİR
                         </p>
-                        <p className="mt-1 font-mono text-2xl text-[#E8C282] font-bold tabular-nums">
+                        <p className="mt-1 font-mono text-2xl text-[#F06A78] font-bold tabular-nums">
                           Ödəniş Kodu: {pendingOrder.paymentCode}
                         </p>
-                        <p className="mt-1 text-xs text-[#9CA8B3]">
+                        <p className="mt-1 text-xs text-[#A89C9E]">
                           Yerlər ({pendingOrder.seats.join(', ')}) {bookingSettings.holdMinutes}{' '}
                           dəqiqəlik yalnız sizin adınıza saxlanılır.
                         </p>
                       </div>
 
-                      <div className="bg-[#090E13] border border-[#D4A359]/40 px-5 py-3 text-center">
-                        <div className="inline-flex items-center gap-1.5 text-[10px] tracking-[0.2em] uppercase text-[#D4A359]">
+                      <div className="bg-[#0D0709] border border-[#B91C2E]/50 px-5 py-3 text-center">
+                        <div className="inline-flex items-center gap-1.5 text-[10px] tracking-[0.2em] uppercase text-[#E0485A]">
                           <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Qalan Vaxt</span>
                         </div>
-                        <p className="mt-1 font-mono text-2xl text-[#F2EFE9] tabular-nums">
+                        <p className="mt-1 font-mono text-2xl text-[#F3ECEA] tabular-nums">
                           {formatHoldRemaining(holdLeftMs)}
                         </p>
                       </div>
                     </div>
 
                     {/* Auto-Generated WhatsApp Message */}
-                    <div className="bg-[#050709] border border-white/12 p-5 space-y-4">
+                    <div className="bg-[#060405] border border-white/12 p-5 space-y-4">
                       <div className="flex items-center justify-between gap-3">
-                        <p className="text-xs tracking-[0.2em] uppercase text-[#F2EFE9]">
+                        <p className="text-xs tracking-[0.2em] uppercase text-[#F3ECEA]">
                           Avtomatik Hazırlanan WhatsApp Mesajı
                         </p>
                         <button
                           type="button"
                           onClick={() => void handleCopyWaMessage()}
-                          className="inline-flex items-center gap-1.5 text-[11px] text-[#E8C282] hover:underline cursor-pointer"
+                          className="inline-flex items-center gap-1.5 text-[11px] text-[#F06A78] hover:underline cursor-pointer"
                         >
                           {copiedMsg ? (
                             <>
@@ -831,12 +831,12 @@ export function PremiereSection() {
                         </button>
                       </div>
 
-                      <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#F2EFE9] bg-[#090E13] border border-white/10 p-4">
+                      <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-[#F3ECEA] bg-[#0D0709] border border-white/10 p-4">
                         {waMessage}
                       </pre>
 
                       <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-                        <p className="text-xs text-[#9CA8B3] max-w-md">
+                        <p className="text-xs text-[#A89C9E] max-w-md">
                           Mesajı WhatsApp-la göndərdikdən sonra sizə kart məlumatı veriləcək.
                           Ödənişi etdikdən dərhal sonra admin təsdiqləyəcək və QR biletiniz burada
                           avtomatik açılacaq.
@@ -846,7 +846,7 @@ export function PremiereSection() {
                           href={buildWhatsAppUrl(bookingSettings.whatsappNumber, waMessage)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="min-h-[48px] px-7 inline-flex items-center gap-2.5 bg-[#15803D] hover:bg-[#16A34A] text-[#F2EFE9] text-xs font-semibold tracking-[0.18em] uppercase transition-colors"
+                          className="min-h-[48px] px-7 inline-flex items-center gap-2.5 bg-[#15803D] hover:bg-[#16A34A] text-[#F3ECEA] text-xs font-semibold tracking-[0.18em] uppercase transition-colors"
                         >
                           <MessageCircle className="w-4 h-4" aria-hidden="true" />
                           <span>WhatsApp-da Mesajı Göndər</span>
@@ -855,14 +855,14 @@ export function PremiereSection() {
                     </div>
 
                     <div className="flex items-center justify-between text-xs pt-1">
-                      <span className="inline-flex items-center gap-2 text-[#67B7DC]">
-                        <span className="w-2 h-2 rounded-full bg-[#67B7DC] animate-pulse" />
+                      <span className="inline-flex items-center gap-2 text-[#F06A78]">
+                        <span className="w-2 h-2 rounded-full bg-[#E0485A] animate-pulse" />
                         Ödəniş təsdiqi canlı izlənilir...
                       </span>
                       <button
                         type="button"
                         onClick={resetBookingFlow}
-                        className="text-[11px] tracking-[0.18em] uppercase text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
+                        className="text-[11px] tracking-[0.18em] uppercase text-[#A89C9E] hover:text-[#F3ECEA] cursor-pointer"
                       >
                         Yeni sifariş
                       </button>
@@ -875,7 +875,7 @@ export function PremiereSection() {
                   <form onSubmit={(e) => void handleLookupSubmit(e)} className="space-y-3">
                     <label
                       htmlFor="ticket-lookup-input"
-                      className="block text-xs tracking-[0.2em] uppercase text-[#9CA8B3]"
+                      className="block text-xs tracking-[0.2em] uppercase text-[#A89C9E]"
                     >
                       Ödəniş Kodu (UCR-...) və ya Bilet Kodu (TKT-...) daxil edin
                     </label>
@@ -886,12 +886,12 @@ export function PremiereSection() {
                         value={lookupCode}
                         onChange={(e) => setLookupCode(e.target.value)}
                         placeholder="Məs: UCR-7K9P2A və ya TKT-..."
-                        className="flex-1 min-h-[46px] px-4 bg-[#050709] border border-white/15 focus:border-[#15516E] font-mono text-sm text-[#F2EFE9] outline-none"
+                        className="flex-1 min-h-[46px] px-4 bg-[#060405] border border-white/15 focus:border-[#B91C2E] font-mono text-sm text-[#F3ECEA] outline-none"
                       />
                       <button
                         type="submit"
                         disabled={lookupBusy || !lookupCode.trim()}
-                        className="min-h-[46px] px-7 bg-[#D4A359] hover:bg-[#E8C282] disabled:opacity-50 text-[#050709] text-xs font-semibold tracking-[0.2em] uppercase cursor-pointer"
+                        className="min-h-[46px] px-7 bg-[#B91C2E] hover:bg-[#D1283C] disabled:opacity-50 text-[#F3ECEA] text-xs font-semibold tracking-[0.2em] uppercase cursor-pointer"
                       >
                         {lookupBusy ? 'Axtarılır...' : 'Yoxla'}
                       </button>
@@ -901,11 +901,11 @@ export function PremiereSection() {
                   {lookupError && <p className="text-xs text-[#FCA5A5]">{lookupError}</p>}
 
                   {lookupOrderStatus && lookupOrderStatus.status === 'pending' && (
-                    <div className="bg-[#050709] border border-[#D4A359]/60 p-6 space-y-2">
-                      <p className="font-mono text-xs text-[#E8C282]">
+                    <div className="bg-[#060405] border border-[#E0485A]/60 p-6 space-y-2">
+                      <p className="font-mono text-xs text-[#F06A78]">
                         {lookupOrderStatus.orderCode} · ÖDƏNİŞ GÖZLƏNİLİR
                       </p>
-                      <p className="text-sm text-[#9CA8B3]">
+                      <p className="text-sm text-[#A89C9E]">
                         Sifarişiniz hələ admin tərəfindən təsdiqlənməyib. Ödəniş təsdiqləndiyi an
                         QR biletiniz avtomatik burada görünəcək.
                       </p>

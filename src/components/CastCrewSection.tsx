@@ -107,25 +107,25 @@ export function CastCrewSection() {
   };
 
   return (
-    <section id="cast" className="relative py-24 sm:py-36 bg-[#050709] overflow-x-clip">
+    <section id="cast" className="relative py-24 sm:py-36 bg-[#060405] overflow-x-clip">
       <div aria-hidden="true" className="editorial-divider absolute top-0 inset-x-0" />
 
-      {/* Ambient Cinema Stage Glow behind Portrait Deck */}
+      {/* Ambient Crimson Cinema Stage Glow behind Portrait Deck */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-24 h-[620px]"
         style={{
           background:
-            'radial-gradient(640px circle at 50% 45%, rgba(21, 81, 110, 0.16), rgba(212, 163, 89, 0.05) 45%, transparent 72%)',
+            'radial-gradient(640px circle at 50% 45%, rgba(158, 27, 43, 0.2), rgba(224, 72, 90, 0.05) 45%, transparent 72%)',
         }}
       />
 
       <div className="relative z-10 max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14">
         <div className="mb-12 sm:mb-16">
-          <p className="text-[11px] tracking-[0.3em] uppercase text-[#D4A359] mb-3">
+          <p className="text-[11px] tracking-[0.3em] uppercase text-[#E0485A] mb-3">
             03 · OBRAZLAR VƏ MÜƏLLİF
           </p>
-          <h2 className="font-display text-3xl sm:text-5xl font-normal text-[#F2EFE9] text-balance">
+          <h2 className="font-display text-3xl sm:text-5xl font-normal text-[#F3ECEA] text-balance">
             Hekayənin Mərkəzindəki Üzlər
           </h2>
         </div>
@@ -177,9 +177,9 @@ export function CastCrewSection() {
                       setActiveIndex(idx);
                     }
                   }}
-                  className={`absolute inset-0 rounded-[26px] overflow-hidden bg-[#090E13] border shadow-[0_22px_50px_rgba(0,0,0,0.75)] ${
+                  className={`absolute inset-0 rounded-[26px] overflow-hidden bg-[#0D0709] border shadow-[0_22px_50px_rgba(0,0,0,0.75)] ${
                     isFront
-                      ? 'border-[#15516E] cursor-grab active:cursor-grabbing'
+                      ? 'border-[#B91C2E] cursor-grab active:cursor-grabbing'
                       : 'border-white/12 cursor-pointer'
                   }`}
                 >
@@ -195,19 +195,19 @@ export function CastCrewSection() {
                     className="absolute inset-0 transition-opacity duration-300 pointer-events-none"
                     style={{
                       background: isFront
-                        ? 'linear-gradient(to top, rgba(5,7,9,0.95) 8%, rgba(5,7,9,0.34) 48%, transparent 100%)'
-                        : 'rgba(5, 7, 9, 0.45)',
+                        ? 'linear-gradient(to top, rgba(6,4,5,0.95) 8%, rgba(6,4,5,0.34) 48%, transparent 100%)'
+                        : 'rgba(6, 4, 5, 0.48)',
                     }}
                   />
 
                   <div className="absolute inset-x-0 bottom-0 p-6 pointer-events-none">
-                    <p className="text-[10px] tracking-[0.24em] uppercase text-[#D4A359] mb-1">
+                    <p className="text-[10px] tracking-[0.24em] uppercase text-[#E0485A] mb-1">
                       {person.role} · {person.ageLabel}
                     </p>
-                    <h3 className="font-display text-3xl text-[#F2EFE9] leading-tight">
+                    <h3 className="font-display text-3xl text-[#F3ECEA] leading-tight">
                       {person.name}
                     </h3>
-                    <p className="mt-2.5 font-display italic text-base text-[#F2EFE9]/90 leading-snug">
+                    <p className="mt-2.5 font-display italic text-base text-[#F3ECEA]/90 leading-snug">
                       {person.hookLine}
                     </p>
                   </div>
@@ -222,12 +222,12 @@ export function CastCrewSection() {
                 type="button"
                 onClick={goPrev}
                 aria-label="Əvvəlki obraz"
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-white/15 text-[#F2EFE9] hover:border-[#D4A359] hover:text-[#E8C282] transition-colors cursor-pointer"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-white/15 text-[#F3ECEA] hover:border-[#E0485A] hover:text-[#F06A78] transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
-              <span className="font-mono text-xs tabular-nums text-[#D4A359]">
+              <span className="font-mono text-xs tabular-nums text-[#E0485A]">
                 {String(activeIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
               </span>
 
@@ -235,7 +235,7 @@ export function CastCrewSection() {
                 type="button"
                 onClick={goNext}
                 aria-label="Növbəti obraz"
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-white/15 text-[#F2EFE9] hover:border-[#D4A359] hover:text-[#E8C282] transition-colors cursor-pointer"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-white/15 text-[#F3ECEA] hover:border-[#E0485A] hover:text-[#F06A78] transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -249,7 +249,7 @@ export function CastCrewSection() {
                   animate={{ scaleX: 1 }}
                   transition={{ duration: AUTO_ADVANCE_MS / 1000, ease: 'linear' }}
                   style={{ transformOrigin: 'left' }}
-                  className="h-full bg-[#15516E]"
+                  className="h-full bg-[#B91C2E]"
                 />
               )}
             </div>
@@ -324,9 +324,9 @@ export function CastCrewSection() {
                         setActiveIndex(idx);
                       }
                     }}
-                    className={`group relative w-full h-full rounded-[24px] overflow-hidden bg-[#090E13] border shadow-[0_30px_70px_rgba(0,0,0,0.85)] ${
+                    className={`group relative w-full h-full rounded-[24px] overflow-hidden bg-[#0D0709] border shadow-[0_30px_70px_rgba(0,0,0,0.85)] ${
                       isFront
-                        ? 'border-[#15516E] cursor-pointer shadow-[0_30px_80px_rgba(21,81,110,0.28)]'
+                        ? 'border-[#B91C2E] cursor-pointer shadow-[0_30px_80px_rgba(158,27,43,0.32)]'
                         : 'border-white/12 cursor-pointer hover:border-white/30'
                     }`}
                   >
@@ -344,7 +344,7 @@ export function CastCrewSection() {
                       <div
                         aria-hidden="true"
                         style={{
-                          background: `radial-gradient(380px circle at ${sheenPos.x}% ${sheenPos.y}%, rgba(212,163,89,0.22), transparent 65%)`,
+                          background: `radial-gradient(380px circle at ${sheenPos.x}% ${sheenPos.y}%, rgba(224,72,90,0.22), transparent 65%)`,
                         }}
                         className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"
                       />
@@ -355,27 +355,27 @@ export function CastCrewSection() {
                       className="absolute inset-0 pointer-events-none"
                       style={{
                         background: isFront
-                          ? 'linear-gradient(to top, rgba(5,7,9,0.95) 8%, rgba(5,7,9,0.28) 50%, transparent 100%)'
-                          : 'linear-gradient(to top, rgba(5,7,9,0.9) 10%, rgba(5,7,9,0.52) 100%)',
+                          ? 'linear-gradient(to top, rgba(6,4,5,0.95) 8%, rgba(6,4,5,0.28) 50%, transparent 100%)'
+                          : 'linear-gradient(to top, rgba(6,4,5,0.9) 10%, rgba(6,4,5,0.52) 100%)',
                       }}
                     />
 
                     {isFront && (
-                      <div className="absolute top-5 right-5 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#050709]/75 border border-white/15 text-[10px] tracking-[0.2em] uppercase text-[#E8C282] opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+                      <div className="absolute top-5 right-5 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#060405]/80 border border-white/15 text-[10px] tracking-[0.2em] uppercase text-[#F06A78] opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
                         <span>DOSYE</span>
                         <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
                       </div>
                     )}
 
                     <div className="absolute inset-x-0 bottom-0 p-7 pointer-events-none">
-                      <p className="text-[10px] tracking-[0.24em] uppercase text-[#D4A359] mb-1.5">
+                      <p className="text-[10px] tracking-[0.24em] uppercase text-[#E0485A] mb-1.5">
                         {person.role} · {person.ageLabel}
                       </p>
-                      <h3 className="font-display text-3xl lg:text-4xl text-[#F2EFE9] leading-tight">
+                      <h3 className="font-display text-3xl lg:text-4xl text-[#F3ECEA] leading-tight">
                         {person.name}
                       </h3>
                       <p
-                        className={`mt-3 font-display italic text-lg text-[#F2EFE9]/90 leading-snug transition-opacity duration-500 ${
+                        className={`mt-3 font-display italic text-lg text-[#F3ECEA]/90 leading-snug transition-opacity duration-500 ${
                           isFront ? 'opacity-100' : 'opacity-0'
                         }`}
                       >
@@ -388,7 +388,7 @@ export function CastCrewSection() {
             })}
           </div>
 
-          <div className="mt-8 max-w-md mx-auto space-y-4">
+          <div className="mt-8 max-w-4xl mx-auto space-y-5">
             <div className="flex items-center justify-center gap-6">
               <button
                 type="button"
@@ -397,36 +397,18 @@ export function CastCrewSection() {
                   goPrev();
                 }}
                 aria-label="Əvvəlki obraz"
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-white/15 text-[#F2EFE9] hover:border-[#D4A359] hover:text-[#E8C282] transition-colors cursor-pointer"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-white/15 text-[#F3ECEA] hover:border-[#E0485A] hover:text-[#F06A78] transition-colors cursor-pointer shrink-0"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
-              <div className="flex items-center gap-4">
-                {filmConfig.cast.map((person, idx) => {
-                  const active = idx === activeIndex;
-                  return (
-                    <button
-                      key={person.id}
-                      type="button"
-                      onClick={() => {
-                        resetCardTilt();
-                        setActiveIndex(idx);
-                      }}
-                      className={`py-2 text-[11px] tracking-[0.2em] uppercase transition-colors cursor-pointer whitespace-nowrap ${
-                        active ? 'text-[#E8C282] font-medium' : 'text-[#9CA8B3]/65 hover:text-[#F2EFE9]'
-                      }`}
-                    >
-                      {person.name.split(' ')[0]}
-                      <span
-                        aria-hidden="true"
-                        className={`block mt-1 h-px transition-all duration-300 ${
-                          active ? 'w-full bg-[#D4A359]' : 'w-0 bg-transparent'
-                        }`}
-                      />
-                    </button>
-                  );
-                })}
+              <div className="text-center min-w-[140px]">
+                <span className="font-mono text-xs tabular-nums text-[#E0485A]">
+                  {String(activeIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+                </span>
+                <p className="text-xs tracking-[0.2em] uppercase text-[#F3ECEA] mt-0.5 whitespace-nowrap">
+                  {filmConfig.cast[activeIndex]?.name}
+                </p>
               </div>
 
               <button
@@ -436,7 +418,7 @@ export function CastCrewSection() {
                   goNext();
                 }}
                 aria-label="Növbəti obraz"
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-white/15 text-[#F2EFE9] hover:border-[#D4A359] hover:text-[#E8C282] transition-colors cursor-pointer"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-white/15 text-[#F3ECEA] hover:border-[#E0485A] hover:text-[#F06A78] transition-colors cursor-pointer shrink-0"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -450,53 +432,37 @@ export function CastCrewSection() {
                   animate={{ scaleX: 1 }}
                   transition={{ duration: AUTO_ADVANCE_MS / 1000, ease: 'linear' }}
                   style={{ transformOrigin: 'left' }}
-                  className="h-full bg-[#15516E]"
+                  className="h-full bg-[#B91C2E]"
                 />
               )}
             </div>
-          </div>
-        </div>
 
-        {/* Full Screenplay Ensemble Roster (Remaining Key Characters from Pages 2–3) */}
-        <div className="mt-20 pt-14 border-t border-white/10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-10">
-            <p className="text-[11px] tracking-[0.28em] uppercase text-[#D4A359]">
-              SSENARİNİN DİGƏR ƏSAS OBRAZLARI
-            </p>
-            <p className="font-mono text-[11px] tracking-[0.18em] uppercase text-[#9CA8B3]">
-              CƏMİ 12 ƏSAS OBRAZ
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10">
-            {filmConfig.ensembleCharacters.map((char, idx) => (
-              <div
-                key={char.name}
-                className="group relative border-t border-white/10 pt-5 space-y-2 transition-colors"
-              >
-                <span
-                  aria-hidden="true"
-                  className="absolute top-0 left-0 h-px w-0 group-hover:w-full bg-[#D4A359]/65 transition-all duration-500"
-                />
-                <div className="flex items-baseline justify-between gap-2">
-                  <div className="flex items-baseline gap-2.5">
-                    <span className="font-display italic text-sm text-[#D4A359]/75 tabular-nums">
-                      {String(idx + 5).padStart(2, '0')}
-                    </span>
-                    <h3 className="font-display text-2xl text-[#F2EFE9] group-hover:text-[#E8C282] transition-colors">
-                      {char.name}
-                    </h3>
-                  </div>
-                  <span className="font-mono text-[11px] tabular-nums text-[#9CA8B3]">
-                    {char.age} yaş
-                  </span>
-                </div>
-                <p className="text-[11px] tracking-[0.16em] uppercase text-[#D4A359]/80">
-                  {char.role}
-                </p>
-                <p className="text-sm leading-relaxed text-[#9CA8B3]">{char.description}</p>
-              </div>
-            ))}
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 pt-1">
+              {filmConfig.cast.map((person, idx) => {
+                const active = idx === activeIndex;
+                return (
+                  <button
+                    key={person.id}
+                    type="button"
+                    onClick={() => {
+                      resetCardTilt();
+                      setActiveIndex(idx);
+                    }}
+                    className={`py-1.5 text-[11px] tracking-[0.18em] uppercase transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      active ? 'text-[#F06A78] font-medium' : 'text-[#A89C9E]/75 hover:text-[#F3ECEA]'
+                    }`}
+                  >
+                    {person.name}
+                    <span
+                      aria-hidden="true"
+                      className={`block mt-1 h-px transition-all duration-300 ${
+                        active ? 'w-full bg-[#E0485A]' : 'w-0 bg-transparent'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
@@ -512,7 +478,7 @@ export function CastCrewSection() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSelectedPerson(null)}
-            className="fixed inset-0 z-50 bg-[#040608]/92 backdrop-blur-sm flex items-center justify-center p-5"
+            className="fixed inset-0 z-50 bg-[#040203]/92 backdrop-blur-sm flex items-center justify-center p-5"
           >
             <motion.div
               initial={{ opacity: 0, y: 18, scale: 0.98 }}
@@ -520,18 +486,18 @@ export function CastCrewSection() {
               exit={{ opacity: 0, y: 10 }}
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-2xl bg-[#090E13] border border-[#15516E]/60 overflow-hidden grid grid-cols-1 sm:grid-cols-12"
+              className="relative w-full max-w-2xl bg-[#0D0709] border border-[#9E1B2B]/65 overflow-hidden grid grid-cols-1 sm:grid-cols-12"
             >
               <button
                 type="button"
                 onClick={() => setSelectedPerson(null)}
                 aria-label="Bağla"
-                className="absolute top-3 right-3 z-10 min-h-[40px] min-w-[40px] inline-flex items-center justify-center bg-[#050709]/75 text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
+                className="absolute top-3 right-3 z-10 min-h-[40px] min-w-[40px] inline-flex items-center justify-center bg-[#060405]/80 text-[#A89C9E] hover:text-[#F3ECEA] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
 
-              <div className="sm:col-span-5 aspect-[3/4] sm:aspect-auto bg-[#050709]">
+              <div className="sm:col-span-5 aspect-[3/4] sm:aspect-auto bg-[#060405]">
                 <CinemaImage
                   src={selectedPerson.image}
                   alt={selectedPerson.name}
@@ -541,29 +507,29 @@ export function CastCrewSection() {
 
               <div className="sm:col-span-7 p-7 sm:p-9 flex flex-col justify-between space-y-6">
                 <div>
-                  <p className="text-[10px] tracking-[0.26em] uppercase text-[#D4A359]">
+                  <p className="text-[10px] tracking-[0.26em] uppercase text-[#E0485A]">
                     {selectedPerson.role} · {selectedPerson.ageLabel}
                   </p>
-                  <h3 className="mt-2 font-display text-3xl sm:text-4xl text-[#F2EFE9]">
+                  <h3 className="mt-2 font-display text-3xl sm:text-4xl text-[#F3ECEA]">
                     {selectedPerson.name}
                   </h3>
-                  <p className="mt-1 text-xs text-[#9CA8B3]">{selectedPerson.characterName}</p>
-                  <p className="mt-4 font-display italic text-xl text-[#E8C282]">
+                  <p className="mt-1 text-xs text-[#A89C9E]">{selectedPerson.characterName}</p>
+                  <p className="mt-4 font-display italic text-xl text-[#F06A78]">
                     {selectedPerson.hookLine}
                   </p>
-                  <p className="mt-5 text-sm leading-relaxed text-[#9CA8B3]">
+                  <p className="mt-5 text-sm leading-relaxed text-[#A89C9E]">
                     {selectedPerson.bio}
                   </p>
                 </div>
 
                 <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-4">
-                  <span className="font-mono text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3]">
+                  <span className="font-mono text-[10px] tracking-[0.2em] uppercase text-[#A89C9E]">
                     {selectedPerson.keyScene}
                   </span>
                   <button
                     type="button"
                     onClick={() => setSelectedPerson(null)}
-                    className="min-h-[40px] px-5 border border-[#D4A359]/50 hover:bg-[#D4A359] hover:text-[#050709] text-[#E8C282] text-[10px] tracking-[0.22em] uppercase transition-colors cursor-pointer"
+                    className="min-h-[40px] px-5 border border-[#B91C2E]/60 hover:bg-[#9E1B2B] hover:text-[#F3ECEA] text-[#F06A78] text-[10px] tracking-[0.22em] uppercase transition-colors cursor-pointer"
                   >
                     Bağla
                   </button>

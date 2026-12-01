@@ -5,28 +5,28 @@
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-obsidian: #050709;
-  --color-charcoal: #090E13;
-  --color-abyss: #15516E;
-  --color-burgundy: #7D1928;
-  --color-ivory: #F2EFE9;
-  --color-ivory-muted: #9CA8B3;
-  --color-gold: #D4A359;
-  --color-gold-bright: #E8C282;
+  --color-obsidian: #060405;
+  --color-charcoal: #0D0709;
+  --color-abyss: #9E1B2B;
+  --color-burgundy: #7D1422;
+  --color-ivory: #F3ECEA;
+  --color-ivory-muted: #A89C9E;
+  --color-gold: #E0485A;
+  --color-gold-bright: #F06A78;
 }
 
 @layer base {
   html {
-    background-color: #050709;
-    color: #F2EFE9;
+    background-color: #060405;
+    color: #F3ECEA;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
   }
 
   body {
     overflow-x: hidden;
-    background-color: #050709;
-    color: #F2EFE9;
+    background-color: #060405;
+    color: #F3ECEA;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -101,14 +101,14 @@
   animation-play-state: paused;
 }
 
-/* Subtle amber/teal anamorphic flare streak */
+/* Subtle crimson anamorphic flare streak */
 .anamorphic-line {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(21, 81, 110, 0.45) 22%,
-    rgba(212, 163, 89, 0.72) 50%,
-    rgba(21, 81, 110, 0.45) 78%,
+    rgba(158, 27, 43, 0.5) 22%,
+    rgba(224, 72, 90, 0.78) 50%,
+    rgba(158, 27, 43, 0.5) 78%,
     transparent 100%
   );
 }
@@ -119,7 +119,7 @@
     90deg,
     transparent 0%,
     rgba(255, 255, 255, 0.08) 20%,
-    rgba(212, 163, 89, 0.32) 50%,
+    rgba(224, 72, 90, 0.36) 50%,
     rgba(255, 255, 255, 0.08) 80%,
     transparent 100%
   );
@@ -158,11 +158,11 @@
   width: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #050709;
+  background: #060405;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1A2B36;
+  background: #3D1118;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #15516E;
+  background: #9E1B2B;
 }

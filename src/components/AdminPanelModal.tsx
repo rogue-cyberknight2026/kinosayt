@@ -395,18 +395,18 @@ export function AdminPanelModal({
     <div
       className={
         standalone
-          ? 'min-h-screen bg-[#050709] text-[#F2EFE9] p-4 sm:p-8'
-          : 'fixed inset-0 z-50 bg-[#040608]/95 backdrop-blur-md overflow-y-auto p-4 sm:p-8'
+          ? 'min-h-screen bg-[#060405] text-[#F3ECEA] p-4 sm:p-8'
+          : 'fixed inset-0 z-50 bg-[#040203]/95 backdrop-blur-md overflow-y-auto p-4 sm:p-8'
       }
     >
-      <div className="max-w-6xl mx-auto bg-[#090E13] border border-[#15516E]/60 p-6 sm:p-9 space-y-7">
+      <div className="max-w-6xl mx-auto bg-[#0D0709] border border-[#9E1B2B]/65 p-6 sm:p-9 space-y-7">
         {/* Top Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
           <div>
-            <p className="font-mono text-[10px] tracking-[0.26em] uppercase text-[#D4A359]">
+            <p className="font-mono text-[10px] tracking-[0.26em] uppercase text-[#E0485A]">
               UÇURUM · BİLET VƏ ÖDƏNİŞ İDARƏETMƏSİ
             </p>
-            <h1 className="mt-1 font-display text-3xl text-[#F2EFE9]">Admin İdarəetmə Paneli</h1>
+            <h1 className="mt-1 font-display text-3xl text-[#F3ECEA]">Admin İdarəetmə Paneli</h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -414,9 +414,9 @@ export function AdminPanelModal({
               <button
                 type="button"
                 onClick={onOpenGate}
-                className="min-h-[40px] px-4 inline-flex items-center gap-2 bg-[#15516E] hover:bg-[#1C6A8F] text-xs tracking-[0.16em] uppercase text-[#F2EFE9] cursor-pointer"
+                className="min-h-[40px] px-4 inline-flex items-center gap-2 bg-[#9E1B2B] hover:bg-[#B91C2E] text-xs tracking-[0.16em] uppercase text-[#F3ECEA] cursor-pointer"
               >
-                <QrCode className="w-3.5 h-3.5 text-[#E8C282]" aria-hidden="true" />
+                <QrCode className="w-3.5 h-3.5 text-[#F3ECEA]" aria-hidden="true" />
                 <span>Nəzarət Skaneri</span>
               </button>
             )}
@@ -424,7 +424,7 @@ export function AdminPanelModal({
               <button
                 type="button"
                 onClick={() => void signOut(auth)}
-                className="min-h-[40px] px-4 inline-flex items-center gap-2 border border-white/15 hover:border-[#D4A359] text-xs text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
+                className="min-h-[40px] px-4 inline-flex items-center gap-2 border border-white/15 hover:border-[#E0485A] text-xs text-[#A89C9E] hover:text-[#F3ECEA] cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Çıxış {staffProfileName ? `(${staffProfileName})` : ''}</span>
@@ -433,7 +433,7 @@ export function AdminPanelModal({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[40px] px-4 inline-flex items-center gap-2 border border-white/15 text-xs text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
+              className="min-h-[40px] px-4 inline-flex items-center gap-2 border border-white/15 text-xs text-[#A89C9E] hover:text-[#F3ECEA] cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Sayta Qayıt</span>
@@ -443,17 +443,17 @@ export function AdminPanelModal({
 
         {/* Auth Gate: Code + Password */}
         {authLoading ? (
-          <p className="text-sm text-[#9CA8B3] py-14 text-center">Yoxlanılır...</p>
+          <p className="text-sm text-[#A89C9E] py-14 text-center">Yoxlanılır...</p>
         ) : !user ? (
           <div className="py-8 max-w-md mx-auto space-y-6">
             <div className="text-center space-y-2">
-              <KeyRound className="w-10 h-10 text-[#D4A359] mx-auto" aria-hidden="true" />
-              <h2 className="font-display text-2xl text-[#F2EFE9]">
+              <KeyRound className="w-10 h-10 text-[#E0485A] mx-auto" aria-hidden="true" />
+              <h2 className="font-display text-2xl text-[#F3ECEA]">
                 {authMode === 'setup' && !bootstrapClaimed
                   ? 'İlkin Admin Hesabını Yaradın'
                   : 'Admin Girişi'}
               </h2>
-              <p className="text-xs sm:text-sm text-[#9CA8B3]">
+              <p className="text-xs sm:text-sm text-[#A89C9E]">
                 {authMode === 'setup' && !bootstrapClaimed
                   ? 'Sistemə ilk dəfə daxil olursunuz. Öz admin giriş kodunuzu və parolunuzu təyin edin.'
                   : 'Ödənişləri təsdiqləmək və biletləri idarə etmək üçün giriş kodunuzu və parolunuzu yazın.'}
@@ -470,8 +470,8 @@ export function AdminPanelModal({
                   }}
                   className={`py-2.5 text-xs tracking-[0.16em] uppercase cursor-pointer ${
                     authMode === 'setup'
-                      ? 'bg-[#15516E] text-[#F2EFE9]'
-                      : 'bg-[#050709] text-[#9CA8B3]'
+                      ? 'bg-[#9E1B2B] text-[#F3ECEA]'
+                      : 'bg-[#060405] text-[#A89C9E]'
                   }`}
                 >
                   İlk Hesab Yarat
@@ -484,8 +484,8 @@ export function AdminPanelModal({
                   }}
                   className={`py-2.5 text-xs tracking-[0.16em] uppercase cursor-pointer ${
                     authMode === 'login'
-                      ? 'bg-[#15516E] text-[#F2EFE9]'
-                      : 'bg-[#050709] text-[#9CA8B3]'
+                      ? 'bg-[#9E1B2B] text-[#F3ECEA]'
+                      : 'bg-[#060405] text-[#A89C9E]'
                   }`}
                 >
                   Mövcud Giriş
@@ -495,13 +495,13 @@ export function AdminPanelModal({
 
             <form
               onSubmit={(e) => void handleAuthSubmit(e)}
-              className="bg-[#050709] border border-white/12 p-6 space-y-4"
+              className="bg-[#060405] border border-white/12 p-6 space-y-4"
             >
               {authMode === 'setup' && !bootstrapClaimed && (
                 <div>
                   <label
                     htmlFor="admin-setup-name"
-                    className="block text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3] mb-1.5"
+                    className="block text-[10px] tracking-[0.2em] uppercase text-[#A89C9E] mb-1.5"
                   >
                     Ad və Soyad
                   </label>
@@ -512,7 +512,7 @@ export function AdminPanelModal({
                     value={setupDisplayName}
                     onChange={(e) => setSetupDisplayName(e.target.value)}
                     placeholder="Məs: Həsən Ələkbərzadə"
-                    className="w-full min-h-[44px] px-3.5 bg-[#090E13] border border-white/15 focus:border-[#15516E] text-sm text-[#F2EFE9] outline-none"
+                    className="w-full min-h-[44px] px-3.5 bg-[#0D0709] border border-white/15 focus:border-[#B91C2E] text-sm text-[#F3ECEA] outline-none"
                   />
                 </div>
               )}
@@ -520,7 +520,7 @@ export function AdminPanelModal({
               <div>
                 <label
                   htmlFor="admin-login-code"
-                  className="block text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3] mb-1.5"
+                  className="block text-[10px] tracking-[0.2em] uppercase text-[#A89C9E] mb-1.5"
                 >
                   Giriş Kodu
                 </label>
@@ -532,14 +532,14 @@ export function AdminPanelModal({
                   value={loginCode}
                   onChange={(e) => setLoginCode(e.target.value)}
                   placeholder="Məs: admin"
-                  className="w-full min-h-[44px] px-3.5 bg-[#090E13] border border-white/15 focus:border-[#15516E] font-mono text-sm text-[#F2EFE9] outline-none"
+                  className="w-full min-h-[44px] px-3.5 bg-[#0D0709] border border-white/15 focus:border-[#B91C2E] font-mono text-sm text-[#F3ECEA] outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="admin-login-password"
-                  className="block text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3] mb-1.5"
+                  className="block text-[10px] tracking-[0.2em] uppercase text-[#A89C9E] mb-1.5"
                 >
                   Parol
                 </label>
@@ -553,13 +553,13 @@ export function AdminPanelModal({
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full min-h-[44px] pl-3.5 pr-11 bg-[#090E13] border border-white/15 focus:border-[#15516E] text-sm text-[#F2EFE9] outline-none"
+                    className="w-full min-h-[44px] pl-3.5 pr-11 bg-[#0D0709] border border-white/15 focus:border-[#B91C2E] text-sm text-[#F3ECEA] outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? 'Parolu gizlət' : 'Parolu göstər'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#A89C9E] hover:text-[#F3ECEA] cursor-pointer"
                   >
                     {showPassword ? (
                       <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -579,7 +579,7 @@ export function AdminPanelModal({
               <button
                 type="submit"
                 disabled={loginBusy}
-                className="w-full min-h-[46px] px-6 inline-flex items-center justify-center gap-2.5 bg-[#15516E] hover:bg-[#1C6A8F] disabled:opacity-60 text-[#F2EFE9] text-xs tracking-[0.2em] uppercase cursor-pointer"
+                className="w-full min-h-[46px] px-6 inline-flex items-center justify-center gap-2.5 bg-[#9E1B2B] hover:bg-[#B91C2E] disabled:opacity-60 text-[#F3ECEA] text-xs tracking-[0.2em] uppercase cursor-pointer"
               >
                 <LogIn className="w-4 h-4" aria-hidden="true" />
                 <span>
@@ -595,8 +595,8 @@ export function AdminPanelModal({
         ) : role !== 'admin' ? (
           <div className="py-14 text-center space-y-4 max-w-md mx-auto">
             <ShieldAlert className="w-10 h-10 text-[#DC2626] mx-auto" aria-hidden="true" />
-            <h2 className="font-display text-2xl text-[#F2EFE9]">Admin İcazəsi Yoxdur</h2>
-            <p className="text-sm text-[#9CA8B3]">
+            <h2 className="font-display text-2xl text-[#F3ECEA]">Admin İcazəsi Yoxdur</h2>
+            <p className="text-sm text-[#A89C9E]">
               Bu hesab admin səlahiyyətinə malik deyil. Çıxış edib admin kodu və parolu ilə daxil
               olun.
             </p>
@@ -605,50 +605,50 @@ export function AdminPanelModal({
           <div className="space-y-7">
             {/* 4 Real-time KPI Metrics */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-[#050709] border border-white/10 p-5">
-                <p className="text-[10px] tracking-[0.22em] uppercase text-[#9CA8B3]">
+              <div className="bg-[#060405] border border-white/10 p-5">
+                <p className="text-[10px] tracking-[0.22em] uppercase text-[#A89C9E]">
                   Ümumi Bilet Sayı
                 </p>
-                <p className="mt-2 font-display text-3xl sm:text-4xl text-[#F2EFE9] tabular-nums">
+                <p className="mt-2 font-display text-3xl sm:text-4xl text-[#F3ECEA] tabular-nums">
                   {kpis.totalCapacity}
                 </p>
-                <p className="mt-1 text-[11px] text-[#9CA8B3]/75">
+                <p className="mt-1 text-[11px] text-[#A89C9E]/75">
                   {filmConfig.premiere.showtimes.length} seans × 60 yer
                 </p>
               </div>
 
-              <div className="bg-[#050709] border border-[#16A34A]/35 p-5">
+              <div className="bg-[#060405] border border-[#16A34A]/35 p-5">
                 <p className="text-[10px] tracking-[0.22em] uppercase text-[#4ADE80]">
                   Satılan Biletlər
                 </p>
-                <p className="mt-2 font-display text-3xl sm:text-4xl text-[#F2EFE9] tabular-nums">
+                <p className="mt-2 font-display text-3xl sm:text-4xl text-[#F3ECEA] tabular-nums">
                   {kpis.soldSeats}
                 </p>
-                <p className="mt-1 text-[11px] text-[#9CA8B3]/75">
+                <p className="mt-1 text-[11px] text-[#A89C9E]/75">
                   Doluluq: {Math.round((kpis.soldSeats / kpis.totalCapacity) * 100)}%
                 </p>
               </div>
 
-              <div className="bg-[#050709] border border-[#D4A359]/35 p-5">
-                <p className="text-[10px] tracking-[0.22em] uppercase text-[#D4A359]">
+              <div className="bg-[#060405] border border-[#D97706]/40 p-5">
+                <p className="text-[10px] tracking-[0.22em] uppercase text-[#FBBF24]">
                   Müvəqqəti Bron
                 </p>
-                <p className="mt-2 font-display text-3xl sm:text-4xl text-[#F2EFE9] tabular-nums">
+                <p className="mt-2 font-display text-3xl sm:text-4xl text-[#F3ECEA] tabular-nums">
                   {kpis.activeHeldSeats}
                 </p>
-                <p className="mt-1 text-[11px] text-[#9CA8B3]/75">
+                <p className="mt-1 text-[11px] text-[#A89C9E]/75">
                   {kpis.pendingCount} gözləyən sifariş
                 </p>
               </div>
 
-              <div className="bg-[#050709] border border-[#15516E]/60 p-5">
-                <p className="text-[10px] tracking-[0.22em] uppercase text-[#67B7DC]">
+              <div className="bg-[#060405] border border-[#9E1B2B]/65 p-5">
+                <p className="text-[10px] tracking-[0.22em] uppercase text-[#E0485A]">
                   Ümumi Gəlir
                 </p>
-                <p className="mt-2 font-display text-3xl sm:text-4xl text-[#E8C282] tabular-nums">
+                <p className="mt-2 font-display text-3xl sm:text-4xl text-[#F06A78] tabular-nums">
                   {kpis.totalRevenueAzn} <span className="text-lg">AZN</span>
                 </p>
-                <p className="mt-1 text-[11px] text-[#9CA8B3]/75">Təsdiqlənmiş ödənişlər</p>
+                <p className="mt-1 text-[11px] text-[#A89C9E]/75">Təsdiqlənmiş ödənişlər</p>
               </div>
             </div>
 
@@ -660,8 +660,8 @@ export function AdminPanelModal({
                   onClick={() => setActiveTab('orders')}
                   className={`min-h-[40px] px-4 inline-flex items-center gap-2 text-xs tracking-[0.16em] uppercase border transition-colors cursor-pointer ${
                     activeTab === 'orders'
-                      ? 'bg-[#15516E] border-[#2D7DA1] text-[#F2EFE9]'
-                      : 'bg-[#050709] border-white/10 text-[#9CA8B3] hover:text-[#F2EFE9]'
+                      ? 'bg-[#9E1B2B] border-[#E0485A] text-[#F3ECEA]'
+                      : 'bg-[#060405] border-white/10 text-[#A89C9E] hover:text-[#F3ECEA]'
                   }`}
                 >
                   <Ticket className="w-3.5 h-3.5" aria-hidden="true" />
@@ -673,8 +673,8 @@ export function AdminPanelModal({
                   onClick={() => setActiveTab('tickets')}
                   className={`min-h-[40px] px-4 inline-flex items-center gap-2 text-xs tracking-[0.16em] uppercase border transition-colors cursor-pointer ${
                     activeTab === 'tickets'
-                      ? 'bg-[#15516E] border-[#2D7DA1] text-[#F2EFE9]'
-                      : 'bg-[#050709] border-white/10 text-[#9CA8B3] hover:text-[#F2EFE9]'
+                      ? 'bg-[#9E1B2B] border-[#E0485A] text-[#F3ECEA]'
+                      : 'bg-[#060405] border-white/10 text-[#A89C9E] hover:text-[#F3ECEA]'
                   }`}
                 >
                   <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
@@ -686,8 +686,8 @@ export function AdminPanelModal({
                   onClick={() => setActiveTab('settings')}
                   className={`min-h-[40px] px-4 inline-flex items-center gap-2 text-xs tracking-[0.16em] uppercase border transition-colors cursor-pointer ${
                     activeTab === 'settings'
-                      ? 'bg-[#15516E] border-[#2D7DA1] text-[#F2EFE9]'
-                      : 'bg-[#050709] border-white/10 text-[#9CA8B3] hover:text-[#F2EFE9]'
+                      ? 'bg-[#9E1B2B] border-[#E0485A] text-[#F3ECEA]'
+                      : 'bg-[#060405] border-white/10 text-[#A89C9E] hover:text-[#F3ECEA]'
                   }`}
                 >
                   <Settings className="w-3.5 h-3.5" aria-hidden="true" />
@@ -698,7 +698,7 @@ export function AdminPanelModal({
               {activeTab !== 'settings' && (
                 <div className="relative w-full sm:w-80">
                   <Search
-                    className="w-4 h-4 text-[#9CA8B3] absolute left-3 top-1/2 -translate-y-1/2"
+                    className="w-4 h-4 text-[#A89C9E] absolute left-3 top-1/2 -translate-y-1/2"
                     aria-hidden="true"
                   />
                   <input
@@ -706,7 +706,7 @@ export function AdminPanelModal({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Ödəniş kodu, Ad Soyad, telefon..."
-                    className="w-full min-h-[40px] pl-9 pr-3 bg-[#050709] border border-white/15 focus:border-[#15516E] text-xs text-[#F2EFE9] outline-none"
+                    className="w-full min-h-[40px] pl-9 pr-3 bg-[#060405] border border-white/15 focus:border-[#B91C2E] text-xs text-[#F3ECEA] outline-none"
                   />
                 </div>
               )}
@@ -750,8 +750,8 @@ export function AdminPanelModal({
                       onClick={() => setStatusFilter(f.id)}
                       className={`px-3 py-1.5 text-[11px] tracking-[0.14em] uppercase border cursor-pointer ${
                         statusFilter === f.id
-                          ? 'border-[#D4A359] text-[#E8C282] bg-[#D4A359]/10'
-                          : 'border-white/10 text-[#9CA8B3] hover:text-[#F2EFE9]'
+                          ? 'border-[#E0485A] text-[#F06A78] bg-[#9E1B2B]/20'
+                          : 'border-white/10 text-[#A89C9E] hover:text-[#F3ECEA]'
                       }`}
                     >
                       {f.label}
@@ -760,7 +760,7 @@ export function AdminPanelModal({
                 </div>
 
                 {filteredOrders.length === 0 ? (
-                  <div className="bg-[#050709] border border-white/10 p-10 text-center text-sm text-[#9CA8B3]">
+                  <div className="bg-[#060405] border border-white/10 p-10 text-center text-sm text-[#A89C9E]">
                     Axtarışa uyğun sifariş tapılmadı.
                   </div>
                 ) : (
@@ -794,11 +794,11 @@ export function AdminPanelModal({
                       return (
                         <div
                           key={order.paymentCode}
-                          className="bg-[#050709] border border-white/12 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5"
+                          className="bg-[#060405] border border-white/12 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5"
                         >
                           <div className="space-y-2 flex-1">
                             <div className="flex flex-wrap items-center gap-3">
-                              <span className="font-mono text-sm font-semibold text-[#E8C282] tabular-nums">
+                              <span className="font-mono text-sm font-semibold text-[#F06A78] tabular-nums">
                                 {order.paymentCode}
                               </span>
 
@@ -806,7 +806,7 @@ export function AdminPanelModal({
                                 <span
                                   className={`inline-flex items-center gap-1.5 font-mono text-[11px] px-2.5 py-0.5 border ${
                                     holdMsLeft > 0
-                                      ? 'border-[#D4A359]/50 text-[#E8C282] bg-[#D4A359]/10'
+                                      ? 'border-[#D97706]/55 text-[#FCD34D] bg-[#D97706]/10'
                                       : 'border-[#DC2626]/50 text-[#FCA5A5] bg-[#DC2626]/10'
                                   }`}
                                 >
@@ -825,53 +825,53 @@ export function AdminPanelModal({
                               )}
 
                               {order.status === 'cancelled' && (
-                                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] px-2.5 py-0.5 border border-white/15 text-[#9CA8B3]">
+                                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] px-2.5 py-0.5 border border-white/15 text-[#A89C9E]">
                                   <XCircle className="w-3 h-3" aria-hidden="true" />
                                   Ləğv edilib
                                 </span>
                               )}
 
-                              <span className="font-mono text-xs text-[#9CA8B3]">
+                              <span className="font-mono text-xs text-[#A89C9E]">
                                 {formatAzeTimestamp(order.createdAt)}
                               </span>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs pt-1">
                               <div>
-                                <p className="text-[10px] uppercase tracking-[0.18em] text-[#9CA8B3]">
+                                <p className="text-[10px] uppercase tracking-[0.18em] text-[#A89C9E]">
                                   Müştəri
                                 </p>
-                                <p className="mt-0.5 text-[#F2EFE9] font-medium">
+                                <p className="mt-0.5 text-[#F3ECEA] font-medium">
                                   {order.customerName}
                                 </p>
                               </div>
                               <div>
-                                <p className="text-[10px] uppercase tracking-[0.18em] text-[#9CA8B3]">
+                                <p className="text-[10px] uppercase tracking-[0.18em] text-[#A89C9E]">
                                   Əlaqə
                                 </p>
-                                <p className="mt-0.5 font-mono text-[#F2EFE9]">
+                                <p className="mt-0.5 font-mono text-[#F3ECEA]">
                                   {order.customerPhone}
                                 </p>
                                 {order.customerEmail && (
-                                  <p className="text-[11px] text-[#9CA8B3] truncate">
+                                  <p className="text-[11px] text-[#A89C9E] truncate">
                                     {order.customerEmail}
                                   </p>
                                 )}
                               </div>
                               <div>
-                                <p className="text-[10px] uppercase tracking-[0.18em] text-[#9CA8B3]">
+                                <p className="text-[10px] uppercase tracking-[0.18em] text-[#A89C9E]">
                                   Seans və Yerlər
                                 </p>
-                                <p className="mt-0.5 text-[#F2EFE9]">{order.showtimeLabel}</p>
-                                <p className="font-mono text-[#E8C282]">
+                                <p className="mt-0.5 text-[#F3ECEA]">{order.showtimeLabel}</p>
+                                <p className="font-mono text-[#F06A78]">
                                   {order.seats.join(', ')} ({order.tierName})
                                 </p>
                               </div>
                               <div>
-                                <p className="text-[10px] uppercase tracking-[0.18em] text-[#9CA8B3]">
+                                <p className="text-[10px] uppercase tracking-[0.18em] text-[#A89C9E]">
                                   Məbləğ
                                 </p>
-                                <p className="mt-0.5 font-mono text-base text-[#F2EFE9] tabular-nums">
+                                <p className="mt-0.5 font-mono text-base text-[#F3ECEA] tabular-nums">
                                   {order.totalAmount} AZN
                                 </p>
                               </div>
@@ -886,7 +886,7 @@ export function AdminPanelModal({
                                   type="button"
                                   disabled={isBusy}
                                   onClick={() => void handleApproveOrder(order)}
-                                  className="min-h-[40px] px-4 inline-flex items-center gap-2 bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-50 text-[#050709] text-xs font-semibold tracking-[0.14em] uppercase cursor-pointer"
+                                  className="min-h-[40px] px-4 inline-flex items-center gap-2 bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-50 text-[#060405] text-xs font-semibold tracking-[0.14em] uppercase cursor-pointer"
                                 >
                                   <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                                   <span>{isBusy ? 'Yaradılır...' : 'Təsdiq et (Bilet Yarat)'}</span>
@@ -908,9 +908,9 @@ export function AdminPanelModal({
                                 <button
                                   type="button"
                                   onClick={() => void handleOpenTicketPreview(order.ticketId)}
-                                  className="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 border border-[#15516E] hover:bg-[#15516E]/25 text-xs text-[#F2EFE9] cursor-pointer"
+                                  className="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 border border-[#9E1B2B] hover:bg-[#9E1B2B]/25 text-xs text-[#F3ECEA] cursor-pointer"
                                 >
-                                  <Eye className="w-3.5 h-3.5 text-[#E8C282]" aria-hidden="true" />
+                                  <Eye className="w-3.5 h-3.5 text-[#F06A78]" aria-hidden="true" />
                                   <span>QR Bileti Gör</span>
                                 </button>
 
@@ -919,7 +919,7 @@ export function AdminPanelModal({
                                     href={waDispatchUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 bg-[#15803D] hover:bg-[#16A34A] text-xs font-medium text-[#F2EFE9]"
+                                    className="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 bg-[#15803D] hover:bg-[#16A34A] text-xs font-medium text-[#F3ECEA]"
                                   >
                                     <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
                                     <span>WhatsApp ilə Göndər</span>
@@ -929,9 +929,9 @@ export function AdminPanelModal({
                                 {mailtoHref && (
                                   <a
                                     href={mailtoHref}
-                                    className="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 border border-white/15 hover:border-[#D4A359] text-xs text-[#F2EFE9]"
+                                    className="min-h-[40px] px-3.5 inline-flex items-center gap-1.5 border border-white/15 hover:border-[#E0485A] text-xs text-[#F3ECEA]"
                                   >
-                                    <Mail className="w-3.5 h-3.5 text-[#D4A359]" aria-hidden="true" />
+                                    <Mail className="w-3.5 h-3.5 text-[#E0485A]" aria-hidden="true" />
                                     <span>E-poçt ilə Göndər</span>
                                   </a>
                                 )}
@@ -941,7 +941,7 @@ export function AdminPanelModal({
                                   disabled={isBusy}
                                   onClick={() => void handleCancelOrder(order)}
                                   title="Bileti ləğv et və yerləri boşalt"
-                                  className="min-h-[40px] px-3 inline-flex items-center gap-1 border border-white/15 hover:border-[#DC2626] text-xs text-[#9CA8B3] hover:text-[#FCA5A5] cursor-pointer"
+                                  className="min-h-[40px] px-3 inline-flex items-center gap-1 border border-white/15 hover:border-[#DC2626] text-xs text-[#A89C9E] hover:text-[#FCA5A5] cursor-pointer"
                                 >
                                   <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
                                 </button>
@@ -958,15 +958,15 @@ export function AdminPanelModal({
 
             {/* TAB 2: ISSUED QR TICKETS */}
             {activeTab === 'tickets' && (
-              <div className="bg-[#050709] border border-white/10 p-5 overflow-x-auto">
+              <div className="bg-[#060405] border border-white/10 p-5 overflow-x-auto">
                 {filteredTickets.length === 0 ? (
-                  <p className="text-sm text-[#9CA8B3] py-8 text-center">
+                  <p className="text-sm text-[#A89C9E] py-8 text-center">
                     Hələ təsdiqlənmiş QR bilet yoxdur.
                   </p>
                 ) : (
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="border-b border-white/10 text-[10px] tracking-[0.18em] uppercase text-[#9CA8B3]">
+                      <tr className="border-b border-white/10 text-[10px] tracking-[0.18em] uppercase text-[#A89C9E]">
                         <th className="py-3 pr-4">Bilet Kodu</th>
                         <th className="py-3 pr-4">Ödəniş Kodu</th>
                         <th className="py-3 pr-4">Qonaq</th>
@@ -978,35 +978,35 @@ export function AdminPanelModal({
                     </thead>
                     <tbody>
                       {filteredTickets.map((t) => (
-                        <tr key={t.ticketId} className="border-b border-white/6 text-[#F2EFE9]">
-                          <td className="py-3 pr-4 font-mono text-[#E8C282] tabular-nums">
+                        <tr key={t.ticketId} className="border-b border-white/6 text-[#F3ECEA]">
+                          <td className="py-3 pr-4 font-mono text-[#F06A78] tabular-nums">
                             {t.ticketId}
                           </td>
-                          <td className="py-3 pr-4 font-mono text-[#9CA8B3]">{t.orderCode}</td>
+                          <td className="py-3 pr-4 font-mono text-[#A89C9E]">{t.orderCode}</td>
                           <td className="py-3 pr-4 font-medium">{t.holderName}</td>
                           <td className="py-3 pr-4">
                             <div>{t.showtimeLabel}</div>
-                            <div className="font-mono text-[#E8C282]">{t.seats.join(', ')}</div>
+                            <div className="font-mono text-[#F06A78]">{t.seats.join(', ')}</div>
                           </td>
                           <td className="py-3 pr-4">
                             {t.status === 'valid' && (
                               <span className="text-[#4ADE80] font-mono">İstifadəsiz</span>
                             )}
                             {t.status === 'used' && (
-                              <span className="text-[#D4A359] font-mono">İstifadə olunub</span>
+                              <span className="text-[#FBBF24] font-mono">İstifadə olunub</span>
                             )}
                             {t.status === 'cancelled' && (
                               <span className="text-[#FCA5A5] font-mono">Ləğv edilib</span>
                             )}
                           </td>
-                          <td className="py-3 pr-4 font-mono text-[#9CA8B3] tabular-nums">
+                          <td className="py-3 pr-4 font-mono text-[#A89C9E] tabular-nums">
                             {t.checkedInAt ? formatAzeTimestamp(t.checkedInAt) : '—'}
                           </td>
                           <td className="py-3">
                             <button
                               type="button"
                               onClick={() => setPreviewTicket(t)}
-                              className="px-3 py-1.5 border border-[#15516E] hover:bg-[#15516E]/30 text-[11px] uppercase tracking-[0.14em] text-[#F2EFE9] cursor-pointer"
+                              className="px-3 py-1.5 border border-[#9E1B2B] hover:bg-[#9E1B2B]/30 text-[11px] uppercase tracking-[0.14em] text-[#F3ECEA] cursor-pointer"
                             >
                               QR Aç
                             </button>
@@ -1025,13 +1025,13 @@ export function AdminPanelModal({
                 {/* Cinema WhatsApp & Hold Settings */}
                 <form
                   onSubmit={(e) => void handleSaveSettings(e)}
-                  className="lg:col-span-5 bg-[#050709] border border-white/12 p-6 space-y-5"
+                  className="lg:col-span-5 bg-[#060405] border border-white/12 p-6 space-y-5"
                 >
                   <div>
-                    <p className="text-[10px] tracking-[0.22em] uppercase text-[#D4A359]">
+                    <p className="text-[10px] tracking-[0.22em] uppercase text-[#E0485A]">
                       ÖDƏNİŞ VƏ BRON PARAMETRLƏRİ
                     </p>
-                    <h2 className="mt-1 font-display text-2xl text-[#F2EFE9]">
+                    <h2 className="mt-1 font-display text-2xl text-[#F3ECEA]">
                       WhatsApp Qəbul Nömrəsi
                     </h2>
                   </div>
@@ -1039,7 +1039,7 @@ export function AdminPanelModal({
                   <div>
                     <label
                       htmlFor="admin-wa-phone"
-                      className="block text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3] mb-2"
+                      className="block text-[10px] tracking-[0.2em] uppercase text-[#A89C9E] mb-2"
                     >
                       Kassa WhatsApp Nömrəsi (Beynəlxalq format)
                     </label>
@@ -1049,9 +1049,9 @@ export function AdminPanelModal({
                       value={whatsappInput}
                       onChange={(e) => setWhatsappInput(e.target.value)}
                       placeholder="994501234567"
-                      className="w-full min-h-[42px] px-3.5 bg-[#090E13] border border-white/15 focus:border-[#15516E] font-mono text-sm text-[#F2EFE9] outline-none"
+                      className="w-full min-h-[42px] px-3.5 bg-[#0D0709] border border-white/15 focus:border-[#B91C2E] font-mono text-sm text-[#F3ECEA] outline-none"
                     />
-                    <p className="mt-1.5 text-[11px] text-[#9CA8B3]">
+                    <p className="mt-1.5 text-[11px] text-[#A89C9E]">
                       Müştəri «WhatsApp vasitəsilə ödəniş et» düyməsini basdıqda mesaj avtomatik bu
                       nömrəyə yönlənəcək.
                     </p>
@@ -1060,7 +1060,7 @@ export function AdminPanelModal({
                   <div>
                     <label
                       htmlFor="admin-hold-mins"
-                      className="block text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3] mb-2"
+                      className="block text-[10px] tracking-[0.2em] uppercase text-[#A89C9E] mb-2"
                     >
                       Müvəqqəti Bron Müddəti (dəqiqə: 15–20)
                     </label>
@@ -1071,31 +1071,31 @@ export function AdminPanelModal({
                       max={20}
                       value={holdMinutesInput}
                       onChange={(e) => setHoldMinutesInput(Number(e.target.value))}
-                      className="w-full min-h-[42px] px-3.5 bg-[#090E13] border border-white/15 focus:border-[#15516E] font-mono text-sm text-[#F2EFE9] outline-none"
+                      className="w-full min-h-[42px] px-3.5 bg-[#0D0709] border border-white/15 focus:border-[#B91C2E] font-mono text-sm text-[#F3ECEA] outline-none"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={settingsSaving}
-                    className="min-h-[44px] px-6 bg-[#D4A359] hover:bg-[#E8C282] disabled:opacity-50 text-[#050709] text-xs font-semibold tracking-[0.2em] uppercase cursor-pointer"
+                    className="min-h-[44px] px-6 bg-[#9E1B2B] hover:bg-[#B91C2E] disabled:opacity-50 text-[#F3ECEA] text-xs font-semibold tracking-[0.2em] uppercase cursor-pointer"
                   >
                     {settingsSaving ? 'Yadda saxlanılır...' : 'Parametrləri Yadda Saxla'}
                   </button>
                 </form>
 
                 {/* Gate Staff & Admin RBAC (Code + Password creation) */}
-                <div className="lg:col-span-7 bg-[#050709] border border-white/12 p-6 space-y-6">
+                <div className="lg:col-span-7 bg-[#060405] border border-white/12 p-6 space-y-6">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <p className="text-[10px] tracking-[0.22em] uppercase text-[#D4A359]">
+                      <p className="text-[10px] tracking-[0.22em] uppercase text-[#E0485A]">
                         ROL VƏ İCAZƏ İDARƏETMƏSİ
                       </p>
-                      <h2 className="mt-1 font-display text-2xl text-[#F2EFE9]">
+                      <h2 className="mt-1 font-display text-2xl text-[#F3ECEA]">
                         Qapı Nəzarətçiləri və Adminlər
                       </h2>
                     </div>
-                    <Users className="w-6 h-6 text-[#15516E]" aria-hidden="true" />
+                    <Users className="w-6 h-6 text-[#E0485A]" aria-hidden="true" />
                   </div>
 
                   <form
@@ -1108,7 +1108,7 @@ export function AdminPanelModal({
                       value={newStaffCode}
                       onChange={(e) => setNewStaffCode(e.target.value)}
                       placeholder="Giriş kodu (məs: nezaret1)"
-                      className="sm:col-span-3 min-h-[42px] px-3 bg-[#090E13] border border-white/15 font-mono text-xs text-[#F2EFE9] outline-none"
+                      className="sm:col-span-3 min-h-[42px] px-3 bg-[#0D0709] border border-white/15 font-mono text-xs text-[#F3ECEA] outline-none"
                     />
                     <input
                       type="text"
@@ -1116,7 +1116,7 @@ export function AdminPanelModal({
                       value={newStaffName}
                       onChange={(e) => setNewStaffName(e.target.value)}
                       placeholder="Ad Soyad"
-                      className="sm:col-span-3 min-h-[42px] px-3 bg-[#090E13] border border-white/15 text-xs text-[#F2EFE9] outline-none"
+                      className="sm:col-span-3 min-h-[42px] px-3 bg-[#0D0709] border border-white/15 text-xs text-[#F3ECEA] outline-none"
                     />
                     <input
                       type="password"
@@ -1125,12 +1125,12 @@ export function AdminPanelModal({
                       value={newStaffPassword}
                       onChange={(e) => setNewStaffPassword(e.target.value)}
                       placeholder="Parol (min 6 simvol)"
-                      className="sm:col-span-3 min-h-[42px] px-3 bg-[#090E13] border border-white/15 text-xs text-[#F2EFE9] outline-none"
+                      className="sm:col-span-3 min-h-[42px] px-3 bg-[#0D0709] border border-white/15 text-xs text-[#F3ECEA] outline-none"
                     />
                     <select
                       value={newStaffRole}
                       onChange={(e) => setNewStaffRole(e.target.value as 'gate' | 'admin')}
-                      className="sm:col-span-2 min-h-[42px] px-2 bg-[#090E13] border border-white/15 text-xs text-[#F2EFE9] outline-none"
+                      className="sm:col-span-2 min-h-[42px] px-2 bg-[#0D0709] border border-white/15 text-xs text-[#F3ECEA] outline-none"
                     >
                       <option value="gate">Nəzarətçi</option>
                       <option value="admin">Admin</option>
@@ -1139,7 +1139,7 @@ export function AdminPanelModal({
                       type="submit"
                       disabled={staffSaving}
                       title="Əməkdaş əlavə et"
-                      className="sm:col-span-1 min-h-[42px] px-2 inline-flex items-center justify-center bg-[#15516E] hover:bg-[#1C6A8F] disabled:opacity-50 text-xs text-[#F2EFE9] cursor-pointer"
+                      className="sm:col-span-1 min-h-[42px] px-2 inline-flex items-center justify-center bg-[#9E1B2B] hover:bg-[#B91C2E] disabled:opacity-50 text-xs text-[#F3ECEA] cursor-pointer"
                     >
                       <UserPlus className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -1147,7 +1147,7 @@ export function AdminPanelModal({
 
                   <div className="space-y-2.5">
                     {staffRoster.length === 0 ? (
-                      <p className="text-xs text-[#9CA8B3]">
+                      <p className="text-xs text-[#A89C9E]">
                         Əlavə nəzarətçi və ya admin hesabı yaratmaq üçün yuxarıdakı formadan
                         istifadə edin.
                       </p>
@@ -1155,16 +1155,16 @@ export function AdminPanelModal({
                       staffRoster.map((member) => (
                         <div
                           key={member.uid}
-                          className="flex items-center justify-between gap-3 p-3 bg-[#090E13] border border-white/10 text-xs"
+                          className="flex items-center justify-between gap-3 p-3 bg-[#0D0709] border border-white/10 text-xs"
                         >
                           <div>
-                            <p className="text-[#F2EFE9] font-medium">{member.displayName}</p>
-                            <p className="font-mono text-[11px] text-[#9CA8B3]">
+                            <p className="text-[#F3ECEA] font-medium">{member.displayName}</p>
+                            <p className="font-mono text-[11px] text-[#A89C9E]">
                               Giriş kodu: {member.accessCode}
                             </p>
                           </div>
                           <div className="flex items-center gap-3">
-                            <span className="font-mono text-[11px] uppercase text-[#67B7DC]">
+                            <span className="font-mono text-[11px] uppercase text-[#F06A78]">
                               {member.role === 'admin' ? 'Admin' : 'Nəzarətçi'}
                             </span>
                             {member.uid !== user?.uid && (
@@ -1172,7 +1172,7 @@ export function AdminPanelModal({
                                 type="button"
                                 onClick={() => void handleRemoveStaff(member)}
                                 aria-label={`${member.accessCode} sil`}
-                                className="p-1.5 text-[#9CA8B3] hover:text-[#FCA5A5] cursor-pointer"
+                                className="p-1.5 text-[#A89C9E] hover:text-[#FCA5A5] cursor-pointer"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
@@ -1193,21 +1193,21 @@ export function AdminPanelModal({
       {previewTicket && (
         <div
           onClick={() => setPreviewTicket(null)}
-          className="fixed inset-0 z-[60] bg-[#040608]/90 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-[60] bg-[#040203]/90 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl bg-[#090E13] border border-[#D4A359]/50 p-5 sm:p-7 space-y-4"
+            className="w-full max-w-2xl bg-[#0D0709] border border-[#9E1B2B]/65 p-5 sm:p-7 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <p className="font-mono text-[11px] tracking-[0.2em] uppercase text-[#D4A359] truncate">
+              <p className="font-mono text-[11px] tracking-[0.2em] uppercase text-[#E0485A] truncate">
                 QR Bilet Baxışı · {getTicketPublicUrl(previewTicket.ticketId)}
               </p>
               <button
                 type="button"
                 onClick={() => setPreviewTicket(null)}
                 aria-label="Bağla"
-                className="p-1.5 text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
+                className="p-1.5 text-[#A89C9E] hover:text-[#F3ECEA] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>

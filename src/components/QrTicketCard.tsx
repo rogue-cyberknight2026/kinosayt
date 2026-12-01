@@ -27,8 +27,8 @@ export function QrTicketCard({ ticket }: QrTicketCardProps) {
       margin: 2,
       errorCorrectionLevel: 'H',
       color: {
-        dark: '#050709',
-        light: '#F2EFE9',
+        dark: '#060405',
+        light: '#F3ECEA',
       },
     })
       .then((url) => {
@@ -64,27 +64,27 @@ export function QrTicketCard({ ticket }: QrTicketCardProps) {
   const isCancelled = ticket.status === 'cancelled';
 
   return (
-    <div className="relative bg-[#050709] border border-[#15516E] p-6 sm:p-8 overflow-hidden">
+    <div className="relative bg-[#060405] border border-[#9E1B2B] p-6 sm:p-8 overflow-hidden">
       {/* Cinema Ticket Perforation Notches */}
       <span
         aria-hidden="true"
-        className="absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#090E13] border-r border-[#15516E]"
+        className="absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#0D0709] border-r border-[#9E1B2B]"
       />
       <span
         aria-hidden="true"
-        className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#090E13] border-l border-[#15516E]"
+        className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#0D0709] border-l border-[#9E1B2B]"
       />
 
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-dashed border-white/15 pb-5">
         <div>
-          <p className="font-mono text-[10px] tracking-[0.26em] uppercase text-[#D4A359]">
+          <p className="font-mono text-[10px] tracking-[0.26em] uppercase text-[#E0485A]">
             RƏSMİ KİNO BİLETİ · QR GİRİŞ
           </p>
-          <h3 className="mt-1 font-display text-3xl sm:text-4xl tracking-[0.14em] text-[#F2EFE9]">
+          <h3 className="mt-1 font-display text-3xl sm:text-4xl tracking-[0.14em] text-[#F3ECEA]">
             {filmConfig.meta.title}
           </h3>
-          <p className="mt-1 text-xs text-[#9CA8B3]">{filmConfig.premiere.venue}</p>
+          <p className="mt-1 text-xs text-[#A89C9E]">{filmConfig.premiere.venue}</p>
         </div>
 
         <div className="text-right">
@@ -108,7 +108,7 @@ export function QrTicketCard({ ticket }: QrTicketCardProps) {
                 ? 'İstifadə olunub'
                 : 'Etibarlı Bilet'}
           </span>
-          <p className="mt-1 font-mono text-xs text-[#E8C282] tabular-nums">{ticket.ticketId}</p>
+          <p className="mt-1 font-mono text-xs text-[#F06A78] tabular-nums">{ticket.ticketId}</p>
         </div>
       </div>
 
@@ -116,30 +116,30 @@ export function QrTicketCard({ ticket }: QrTicketCardProps) {
       <div className="py-6 grid grid-cols-1 sm:grid-cols-12 gap-6 items-center">
         <div className="sm:col-span-7 grid grid-cols-2 gap-4 text-xs">
           <div>
-            <p className="text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3]">Qonaq</p>
-            <p className="mt-1 text-sm text-[#F2EFE9] font-medium">{ticket.holderName}</p>
+            <p className="text-[10px] tracking-[0.2em] uppercase text-[#A89C9E]">Qonaq</p>
+            <p className="mt-1 text-sm text-[#F3ECEA] font-medium">{ticket.holderName}</p>
           </div>
           <div>
-            <p className="text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3]">Ödəniş Kodu</p>
-            <p className="mt-1 font-mono text-sm text-[#E8C282] tabular-nums">
+            <p className="text-[10px] tracking-[0.2em] uppercase text-[#A89C9E]">Ödəniş Kodu</p>
+            <p className="mt-1 font-mono text-sm text-[#F06A78] tabular-nums">
               {ticket.orderCode}
             </p>
           </div>
           <div className="col-span-2">
-            <p className="text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3]">Seans</p>
-            <p className="mt-1 text-sm text-[#F2EFE9]">{ticket.showtimeLabel}</p>
+            <p className="text-[10px] tracking-[0.2em] uppercase text-[#A89C9E]">Seans</p>
+            <p className="mt-1 text-sm text-[#F3ECEA]">{ticket.showtimeLabel}</p>
           </div>
           <div>
-            <p className="text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3]">
+            <p className="text-[10px] tracking-[0.2em] uppercase text-[#A89C9E]">
               Seçilmiş Yerlər
             </p>
-            <p className="mt-1 font-mono text-sm text-[#E8C282] tabular-nums">
+            <p className="mt-1 font-mono text-sm text-[#F06A78] tabular-nums">
               {ticket.seats.join(', ')}
             </p>
           </div>
           <div>
-            <p className="text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3]">Məbləğ</p>
-            <p className="mt-1 font-mono text-sm text-[#F2EFE9] tabular-nums">
+            <p className="text-[10px] tracking-[0.2em] uppercase text-[#A89C9E]">Məbləğ</p>
+            <p className="mt-1 font-mono text-sm text-[#F3ECEA] tabular-nums">
               {ticket.totalAmount} AZN
             </p>
           </div>
@@ -149,7 +149,7 @@ export function QrTicketCard({ ticket }: QrTicketCardProps) {
               <p className="text-[10px] tracking-[0.2em] uppercase text-[#D97706]">
                 Sonuncu Giriş Saatı
               </p>
-              <p className="mt-1 font-mono text-xs text-[#F2EFE9] tabular-nums">
+              <p className="mt-1 font-mono text-xs text-[#F3ECEA] tabular-nums">
                 {formatAzeTimestamp(ticket.checkedInAt)}
               </p>
             </div>
@@ -157,7 +157,7 @@ export function QrTicketCard({ ticket }: QrTicketCardProps) {
         </div>
 
         <div className="sm:col-span-5 flex flex-col items-center">
-          <div className="p-3 bg-[#F2EFE9] border border-[#D4A359]/60">
+          <div className="p-3 bg-[#F3ECEA] border border-[#E0485A]/65">
             {qrDataUrl ? (
               <img
                 src={qrDataUrl}
@@ -165,12 +165,12 @@ export function QrTicketCard({ ticket }: QrTicketCardProps) {
                 className="w-40 h-40 block"
               />
             ) : (
-              <div className="w-40 h-40 flex items-center justify-center text-xs text-[#050709]">
+              <div className="w-40 h-40 flex items-center justify-center text-xs text-[#060405]">
                 QR hazırlanır...
               </div>
             )}
           </div>
-          <p className="mt-2 font-mono text-[9px] tracking-[0.18em] text-[#9CA8B3] text-center">
+          <p className="mt-2 font-mono text-[9px] tracking-[0.18em] text-[#A89C9E] text-center">
             Qapıda skan etmək üçün təqdim edin
           </p>
         </div>
@@ -181,7 +181,7 @@ export function QrTicketCard({ ticket }: QrTicketCardProps) {
         <button
           type="button"
           onClick={handleCopyUrl}
-          className="inline-flex items-center gap-2 min-h-[40px] px-4 border border-white/15 hover:border-[#D4A359] text-[11px] tracking-[0.18em] uppercase text-[#F2EFE9] hover:text-[#E8C282] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 min-h-[40px] px-4 border border-white/15 hover:border-[#E0485A] text-[11px] tracking-[0.18em] uppercase text-[#F3ECEA] hover:text-[#F06A78] transition-colors cursor-pointer"
         >
           {copiedLink ? (
             <>
@@ -200,7 +200,7 @@ export function QrTicketCard({ ticket }: QrTicketCardProps) {
           type="button"
           onClick={handleDownloadQr}
           disabled={!qrDataUrl}
-          className="inline-flex items-center gap-2 min-h-[40px] px-5 bg-[#15516E] hover:bg-[#1C6A8F] disabled:opacity-50 text-[#F2EFE9] text-[11px] tracking-[0.18em] uppercase transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 min-h-[40px] px-5 bg-[#9E1B2B] hover:bg-[#B91C2E] disabled:opacity-50 text-[#F3ECEA] text-[11px] tracking-[0.18em] uppercase transition-colors cursor-pointer"
         >
           <Download className="w-3.5 h-3.5" aria-hidden="true" />
           <span>QR Kodu Yüklə</span>

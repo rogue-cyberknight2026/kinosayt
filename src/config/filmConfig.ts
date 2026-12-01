@@ -190,6 +190,94 @@ export const filmConfig = {
       keyScene: 'Səhnə 22 & 30 · Parkda Görüş',
     },
     {
+      id: 'leyla',
+      name: 'Leyla',
+      role: 'Sadiq Rəfiqə',
+      ageLabel: '18 yaş',
+      characterName: 'Nigarın ən yaxın rəfiqəsi',
+      image: '/src/assets/images/ucurum_cast_leyla_1796147515888.jpg',
+      hookLine: '“Mən səni qorumağa çalışıram, Nigar…”',
+      bio: 'Əvvəldən Cavidə qarşı mənfi münasibətdədir və Nigarı ondan uzaqlaşdırmağa çalışır. Sonradan Cavidin yaşadığı dərin əzabı görüb fikrini dəyişir.',
+      keyScene: 'Səhnə 22 & 29 · Park və Küçə',
+    },
+    {
+      id: 'samir',
+      name: 'Samir',
+      role: 'Keçmişin Şahidi',
+      ageLabel: '21 yaş',
+      characterName: 'Cavid və Muradın ortaq dostu',
+      image: '/src/assets/images/ucurum_cast_samir_1796147516528.jpg',
+      hookLine: '“Maşının tormoz sistemi nasaz idi — bu, sənin günahın deyildi.”',
+      bio: 'Cavid və Muradı qəzadan əvvəl tanıyan yaxın dostları. Qəza gecəsi tormozun nasaz olduğunu və Muradın bunu bildiyini açıqlayaraq həqiqəti üzə çıxarır.',
+      keyScene: 'Səhnə 32 · Gizli Etiraf',
+    },
+    {
+      id: 'rauf',
+      name: 'Rauf',
+      role: 'Təhrikedən',
+      ageLabel: '20 yaş',
+      characterName: 'Qarşıdurmanın mərkəzi',
+      image: '/src/assets/images/ucurum_cast_rauf_1796147515717.jpg',
+      hookLine: '“İnsanlar anlamadıqları ağrını ya damğalayır, ya da məsxərəyə qoyur.”',
+      bio: 'Cavidlə məzələnən əsas şəxs. Onu qəsdən təhrik edir, «dəli» deyə çağırır və Nigara görə Cavidlə qarşıdurmaya girir.',
+      keyScene: 'Səhnə 25 & 31 · Məhəllə',
+    },
+    {
+      id: 'elvin',
+      name: 'Elvin',
+      role: 'Peşman Dost',
+      ageLabel: '20 yaş',
+      characterName: 'Səssiz vicdan əzabı',
+      image: '/src/assets/images/ucurum_cast_elvin_1796147517299.jpg',
+      hookLine: '“Biz güləndə onun içində nələr qırıldığını görmədik.”',
+      bio: 'Əvvəl Raufun yanında olub gülür, amma zaman keçdikcə Cavidin vəziyyətindən narahat olur və etdiklərinə görə peşmanlıq çəkir.',
+      keyScene: 'Səhnə 26 & 35 · Vicdan',
+    },
+    {
+      id: 'kamal',
+      name: 'Kamal',
+      role: 'Məhəllənin Mərhəməti',
+      ageLabel: '40 yaş',
+      characterName: 'Küçədəki səssiz dayaq',
+      image: '/src/assets/images/cast_lead_actor_1795880498888.jpg',
+      hookLine: '“Sən dəli deyilsən, sadəcə yükün ağırdır.”',
+      bio: 'Küçədə yaşayan Cavidə yemək və dəstək verən, onu «dəli» kimi yox, güclü biri kimi görən azsaylı insanlardan biridir.',
+      keyScene: 'Səhnə 21 & 33 · Səhər',
+    },
+    {
+      id: 'gulay',
+      name: 'Gülay',
+      role: 'Yarımçıq Sevgi',
+      ageLabel: '20 yaş',
+      characterName: 'Muradın sevgilisi',
+      image: '/src/assets/images/cast_lead_actress_1795880498592.jpg',
+      hookLine: '“Bizim hələ yarımçıq qalmış arzularımız var idi…”',
+      bio: 'Oxumaq və arzularını gerçəkləşdirmək istəyən gənc qız. Ailəsinin məcburi evlilik qərarı Muradı qəza gecəsi tələsik yola çıxmağa vadar edir.',
+      keyScene: 'Səhnə 14 & 17 · Son Zəng',
+    },
+    {
+      id: 'arif',
+      name: 'Arif usta',
+      role: 'Sex Ustası',
+      ageLabel: '55 yaş',
+      characterName: 'Yağdəyişmə sexinin ustası',
+      image: '/src/assets/images/ucurum_cast_arif_1796147517426.jpg',
+      hookLine: '“Bu əyləclə yola çıxmaq olmaz, sabah mütləq maşını gətir.”',
+      bio: 'Qəzadan bir gün əvvəl maşının əyləc sisteminin zəiflədiyini görür və Murada xəbərdarlıq edir.',
+      keyScene: 'Səhnə 12 · Avtoservis',
+    },
+    {
+      id: 'dayi',
+      name: 'Dayı',
+      role: 'Məhəllə Ağsaqqalı',
+      ageLabel: '65 yaş',
+      characterName: 'Keçmişin səssiz şahidi',
+      image: '/src/assets/images/ucurum_cast_dayi_1796147518959.jpg',
+      hookLine: '“İki qardaş böyüdü gözümün qabağında — bir gecə ikisini də aldı.”',
+      bio: 'İki qardaşın uşaqlıqdan böyüməsinə şahid olan, Cavidin travmasını dərindən başa düşən yaşlı məhəllə sakini.',
+      keyScene: 'Səhnə 24 & 38 · Həyət',
+    },
+    {
       id: 'kenan',
       name: 'Kənan Vəliyev',
       role: 'Ssenarist və Quruluş',
@@ -201,65 +289,6 @@ export const filmConfig = {
       keyScene: 'Tam ssenari · 42 səhnə',
     },
   ] satisfies CastMember[],
-
-  ensembleCharacters: [
-    {
-      name: 'Leyla',
-      age: '18',
-      role: 'Nigarın ən yaxın rəfiqəsi',
-      description:
-        'Əvvəldən Cavidə qarşı mənfi münasibətdədir və Nigarı ondan uzaqlaşdırmağa çalışır. Sonradan Cavidin əziyyətini görüb fikrini dəyişir.',
-    },
-    {
-      name: 'Samir',
-      age: '21',
-      role: 'Keçmişin şahidi',
-      description:
-        'Cavid və Muradı qəzadan əvvəl tanıyan dostları. Qəza gecəsi tormozun nasaz olduğunu və Muradın bunu bildiyini açıqlayır.',
-    },
-    {
-      name: 'Rauf',
-      age: '20',
-      role: 'Təhrikedən',
-      description:
-        'Cavidlə məzələnən əsas şəxs. Onu qəsdən təhrik edir, «dəli» deyə çağırır və Nigara görə Cavidlə qarşıdurmaya girir.',
-    },
-    {
-      name: 'Elvin',
-      age: '20',
-      role: 'Peşman olan dost',
-      description:
-        'Əvvəl Raufun yanında olub gülür, amma zaman keçdikcə Cavidin vəziyyətindən narahat olur və etdiklərinə görə peşmanlıq çəkir.',
-    },
-    {
-      name: 'Kamal',
-      age: '40',
-      role: 'Məhəllənin mərhəməti',
-      description:
-        'Küçədə yaşayan Cavidə yemək və dəstək verən, onu «dəli» kimi yox, güclü biri kimi görən azsaylı insanlardan biridir.',
-    },
-    {
-      name: 'Gülay',
-      age: '20',
-      role: 'Muradın sevgilisi',
-      description:
-        'Oxumaq və arzularını gerçəkləşdirmək istəyən gənc qız. Ailəsinin məcburi evlilik qərarı Muradı qəza gecəsi tələsik yola çıxmağa vadar edir.',
-    },
-    {
-      name: 'Arif usta',
-      age: '55',
-      role: 'Yağdəyişmə sexinin ustası',
-      description:
-        'Qəzadan bir gün əvvəl maşının əyləc sisteminin zəiflədiyini görür və Murada xəbərdarlıq edir.',
-    },
-    {
-      name: 'Dayı',
-      age: '65',
-      role: 'Məhəllənin ağsaqqalı',
-      description:
-        'İki qardaşın uşaqlıqdan böyüməsinə şahid olan, Cavidin travmasını başa düşən yaşlı məhəllə sakini.',
-    },
-  ] satisfies EnsembleCharacter[],
 
   gallery: [
     {

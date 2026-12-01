@@ -60,15 +60,15 @@ export function Navbar({ introActive }: NavbarProps) {
     <header
       className={`fixed top-0 inset-x-0 z-40 transition-all duration-500 ${
         scrolled && !introActive
-          ? 'bg-[#050709]/88 backdrop-blur-md border-b border-white/10 py-3.5'
-          : 'bg-gradient-to-b from-[#050709]/85 to-transparent py-5'
+          ? 'bg-[#060405]/90 backdrop-blur-md border-b border-white/10 py-3.5'
+          : 'bg-gradient-to-b from-[#060405]/85 to-transparent py-5'
       }`}
     >
       {/* Top hairline scroll progress bar */}
       <motion.div
         aria-hidden="true"
         style={{ scaleX: smoothProgress, transformOrigin: '0% 50%' }}
-        className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#15516E] via-[#D4A359] to-[#E8C282]"
+        className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#5E0C18] via-[#B91C2E] to-[#F06A78]"
       />
 
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 flex items-center justify-between gap-8">
@@ -79,7 +79,7 @@ export function Navbar({ introActive }: NavbarProps) {
             e.preventDefault();
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="font-display text-xl sm:text-2xl font-medium tracking-[0.2em] text-[#F2EFE9] hover:text-[#E8C282] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A359]"
+          className="font-display text-xl sm:text-2xl font-medium tracking-[0.2em] text-[#F3ECEA] hover:text-[#F06A78] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0485A]"
         >
           {filmConfig.meta.title}
         </a>
@@ -96,14 +96,14 @@ export function Navbar({ introActive }: NavbarProps) {
                   e.preventDefault();
                   scrollToSection(item.id);
                 }}
-                className={`relative py-1.5 text-[11px] tracking-[0.22em] uppercase transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A359] ${
-                  isActive ? 'text-[#F2EFE9]' : 'text-[#9CA8B3] hover:text-[#F2EFE9]'
+                className={`relative py-1.5 text-[11px] tracking-[0.22em] uppercase transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0485A] ${
+                  isActive ? 'text-[#F3ECEA]' : 'text-[#A89C9E] hover:text-[#F3ECEA]'
                 }`}
               >
                 {item.label}
                 <span
                   aria-hidden="true"
-                  className={`absolute left-0 right-0 -bottom-0.5 h-px bg-[#D4A359] transition-transform duration-500 origin-left ${
+                  className={`absolute left-0 right-0 -bottom-0.5 h-px bg-[#E0485A] transition-transform duration-500 origin-left ${
                     isActive ? 'scale-x-100' : 'scale-x-0'
                   }`}
                 />
@@ -117,7 +117,7 @@ export function Navbar({ introActive }: NavbarProps) {
           <button
             type="button"
             onClick={() => scrollToSection('premyera')}
-            className="hidden sm:inline-flex items-center justify-center min-h-[40px] px-5 py-2 text-[11px] tracking-[0.22em] uppercase font-medium text-[#E8C282] hover:text-[#050709] border border-[#D4A359]/45 hover:bg-[#D4A359] transition-all duration-300 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A359]"
+            className="hidden sm:inline-flex items-center justify-center min-h-[40px] px-5 py-2 text-[11px] tracking-[0.22em] uppercase font-medium text-[#F06A78] hover:text-[#F3ECEA] border border-[#B91C2E]/60 hover:bg-[#9E1B2B] transition-all duration-300 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0485A]"
           >
             BİLET AL
           </button>
@@ -127,7 +127,7 @@ export function Navbar({ introActive }: NavbarProps) {
             aria-label={mobileMenuOpen ? 'Menyunu bağla' : 'Menyunu aç'}
             aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="lg:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-[#F2EFE9] hover:text-[#D4A359] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A359]"
+            className="lg:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-[#F3ECEA] hover:text-[#E0485A] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0485A]"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -136,7 +136,7 @@ export function Navbar({ introActive }: NavbarProps) {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-[#06090C]/98 backdrop-blur-md border-t border-white/10 px-6 py-8">
+        <div className="lg:hidden bg-[#0A0506]/98 backdrop-blur-md border-t border-white/10 px-6 py-8">
           <nav aria-label="Mobil naviqasiya" className="flex flex-col gap-2">
             {NAV_ITEMS.map((item) => (
               <a
@@ -146,7 +146,7 @@ export function Navbar({ introActive }: NavbarProps) {
                   e.preventDefault();
                   scrollToSection(item.id);
                 }}
-                className="min-h-[44px] flex items-center text-xs tracking-[0.24em] uppercase text-[#F2EFE9] hover:text-[#D4A359] border-b border-white/6 transition-colors"
+                className="min-h-[44px] flex items-center text-xs tracking-[0.24em] uppercase text-[#F3ECEA] hover:text-[#F06A78] border-b border-white/6 transition-colors"
               >
                 {item.label}
               </a>
@@ -154,7 +154,7 @@ export function Navbar({ introActive }: NavbarProps) {
             <button
               type="button"
               onClick={() => scrollToSection('premyera')}
-              className="mt-5 min-h-[44px] w-full text-xs tracking-[0.22em] uppercase font-medium text-[#050709] bg-[#D4A359] hover:bg-[#E8C282] transition-colors cursor-pointer"
+              className="mt-5 min-h-[44px] w-full text-xs tracking-[0.22em] uppercase font-medium text-[#F3ECEA] bg-[#9E1B2B] hover:bg-[#B91C2E] transition-colors cursor-pointer"
             >
               BİLET AL
             </button>

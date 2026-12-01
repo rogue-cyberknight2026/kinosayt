@@ -29,21 +29,21 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#050709] text-[#F2EFE9] flex items-center justify-center p-6">
-          <div className="max-w-lg w-full bg-[#090E13] border border-[#15516E]/60 p-8 space-y-5 text-center">
-            <p className="font-mono text-[11px] tracking-[0.26em] uppercase text-[#D4A359]">
+        <div className="min-h-screen bg-[#060405] text-[#F3ECEA] flex items-center justify-center p-6">
+          <div className="max-w-lg w-full bg-[#0D0709] border border-[#9E1B2B]/65 p-8 space-y-5 text-center">
+            <p className="font-mono text-[11px] tracking-[0.26em] uppercase text-[#E0485A]">
               UÇURUM · SİSTEM BİLDİRİŞİ
             </p>
-            <h1 className="font-display text-3xl text-[#F2EFE9]">
+            <h1 className="font-display text-3xl text-[#F3ECEA]">
               Texniki xəta baş verdi
             </h1>
-            <p className="text-xs text-[#9CA8B3] leading-relaxed break-words">
+            <p className="text-xs text-[#A89C9E] leading-relaxed break-words">
               {this.state.message}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="min-h-[44px] px-6 bg-[#15516E] hover:bg-[#1C6A8F] text-[#F2EFE9] text-[11px] tracking-[0.22em] uppercase cursor-pointer"
+              className="min-h-[44px] px-6 bg-[#9E1B2B] hover:bg-[#B91C2E] text-[#F3ECEA] text-[11px] tracking-[0.22em] uppercase cursor-pointer"
             >
               Səhifəni Yenilə
             </button>

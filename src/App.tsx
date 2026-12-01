@@ -176,7 +176,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <MotionConfig reducedMotion="user">
-        <div className="min-h-screen bg-[#050709] text-[#F2EFE9] selection:bg-[#15516E] selection:text-[#F2EFE9]">
+        <div className="min-h-screen bg-[#060405] text-[#F3ECEA] selection:bg-[#9E1B2B] selection:text-[#F3ECEA]">
           <TheatreCurtainIntro isOpen={showIntro} onComplete={handleIntroComplete} />
 
           <Navbar introActive={showIntro} />
@@ -205,22 +205,22 @@ export default function App() {
               aria-modal="true"
               aria-label="Rəqəmsal QR Bilet"
               onClick={closePublicTicket}
-              className="fixed inset-0 z-50 bg-[#040608]/93 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+              className="fixed inset-0 z-50 bg-[#040203]/93 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
             >
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="relative w-full max-w-2xl bg-[#090E13] border border-[#15516E] p-6 sm:p-8 space-y-5"
+                className="relative w-full max-w-2xl bg-[#0D0709] border border-[#9E1B2B] p-6 sm:p-8 space-y-5"
               >
                 <button
                   type="button"
                   onClick={closePublicTicket}
                   aria-label="Bağla"
-                  className="absolute top-4 right-4 min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
+                  className="absolute top-4 right-4 min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-[#A89C9E] hover:text-[#F3ECEA] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
 
-                <p className="font-mono text-[10px] tracking-[0.26em] uppercase text-[#D4A359]">
+                <p className="font-mono text-[10px] tracking-[0.26em] uppercase text-[#E0485A]">
                   UÇURUM · RƏQƏMSAL QR BİLET
                 </p>
 
@@ -231,7 +231,7 @@ export default function App() {
                     {publicTicketError}
                   </div>
                 ) : (
-                  <p className="text-sm text-[#9CA8B3] py-10 text-center">Bilet yüklənir...</p>
+                  <p className="text-sm text-[#A89C9E] py-10 text-center">Bilet yüklənir...</p>
                 )}
               </div>
             </div>

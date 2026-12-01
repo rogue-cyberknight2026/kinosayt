@@ -19,7 +19,7 @@ function createVelvetMaterialMaps() {
   colorCanvas.width = size;
   colorCanvas.height = size;
   const cCtx = colorCanvas.getContext('2d')!;
-  cCtx.fillStyle = '#0D384D';
+  cCtx.fillStyle = '#4B0A14';
   cCtx.fillRect(0, 0, size, size);
 
   const normalCanvas = document.createElement('canvas');
@@ -44,9 +44,9 @@ function createVelvetMaterialMaps() {
       const noise = hash - Math.floor(hash);
       const rib = Math.sin(x * 0.45) * 0.5 + 0.5;
 
-      cData.data[idx] = Math.min(255, 11 + rib * 8 + noise * 6);
-      cData.data[idx + 1] = Math.min(255, 48 + rib * 16 + noise * 10);
-      cData.data[idx + 2] = Math.min(255, 68 + rib * 22 + noise * 12);
+      cData.data[idx] = Math.min(255, 86 + rib * 20 + noise * 12);
+      cData.data[idx + 1] = Math.min(255, 10 + rib * 4 + noise * 4);
+      cData.data[idx + 2] = Math.min(255, 18 + rib * 6 + noise * 5);
       cData.data[idx + 3] = 255;
 
       // Normal map micro-pile perturbations
@@ -226,7 +226,7 @@ export function TheatreCurtainIntro({ isOpen, onComplete }: TheatreCurtainIntroP
     roughnessMap.anisotropy = maxAniso;
 
     const velvetMaterial = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(0x0d364a),
+      color: new THREE.Color(0x6b0d1b),
       map: colorMap,
       normalMap,
       normalScale: new THREE.Vector2(0.75, 0.75),
@@ -235,12 +235,12 @@ export function TheatreCurtainIntro({ isOpen, onComplete }: TheatreCurtainIntroP
       metalness: 0.04,
       sheen: 1.0,
       sheenRoughness: 0.38,
-      sheenColor: new THREE.Color(0x2d7da1),
+      sheenColor: new THREE.Color(0xc82337),
       side: THREE.DoubleSide,
     });
 
     const pelmetMaterial = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(0x092433),
+      color: new THREE.Color(0x3b070f),
       map: colorMap,
       normalMap,
       normalScale: new THREE.Vector2(0.65, 0.65),
@@ -249,7 +249,7 @@ export function TheatreCurtainIntro({ isOpen, onComplete }: TheatreCurtainIntroP
       metalness: 0.05,
       sheen: 0.95,
       sheenRoughness: 0.44,
-      sheenColor: new THREE.Color(0xd4a359),
+      sheenColor: new THREE.Color(0xe0485a),
       side: THREE.DoubleSide,
     });
 
@@ -293,17 +293,17 @@ export function TheatreCurtainIntro({ isOpen, onComplete }: TheatreCurtainIntroP
     scene.add(pelmetMesh);
 
     // Theatre Proscenium Lighting Rig (begins completely dark)
-    const hemi = new THREE.HemisphereLight(0x281115, 0x040304, 0);
+    const hemi = new THREE.HemisphereLight(0x2d0b10, 0x050203, 0);
     scene.add(hemi);
 
-    const stageSpot = new THREE.SpotLight(0xffcf87, 0, 28, Math.PI * 0.34, 0.7, 1.15);
+    const stageSpot = new THREE.SpotLight(0xffb5bd, 0, 28, Math.PI * 0.34, 0.7, 1.15);
     stageSpot.position.set(0, 2.2, 8.2);
     stageSpot.target.position.set(0, -0.25, 0);
     scene.add(stageSpot, stageSpot.target);
 
-    const leftRakingLight = new THREE.DirectionalLight(0xc8a46b, 0);
+    const leftRakingLight = new THREE.DirectionalLight(0xe0485a, 0);
     leftRakingLight.position.set(-6, 1.5, 3.2);
-    const rightRakingLight = new THREE.DirectionalLight(0x9a2a3b, 0);
+    const rightRakingLight = new THREE.DirectionalLight(0x8f1828, 0);
     rightRakingLight.position.set(6, 1.2, 3.2);
     scene.add(leftRakingLight, rightRakingLight);
 
@@ -438,7 +438,7 @@ export function TheatreCurtainIntro({ isOpen, onComplete }: TheatreCurtainIntroP
     >
       {/* Initial dark proscenium veil */}
       <div
-        className="absolute inset-0 bg-[#040304] pointer-events-none"
+        className="absolute inset-0 bg-[#060304] pointer-events-none"
         style={{ opacity: Math.min(1, overlayOpacity * 0.94) }}
       />
 
@@ -450,10 +450,10 @@ export function TheatreCurtainIntro({ isOpen, onComplete }: TheatreCurtainIntroP
         style={{ opacity: crestOpacity }}
         className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex flex-col items-center text-center px-6 pointer-events-none transition-opacity duration-300"
       >
-        <p className="text-[11px] tracking-[0.34em] uppercase text-[#C8A46B]/85 font-sans mb-3">
+        <p className="text-[11px] tracking-[0.34em] uppercase text-[#E0485A]/90 font-sans mb-3">
           {filmConfig.meta.label}
         </p>
-        <p className="font-display text-4xl sm:text-6xl tracking-[0.2em] text-[#F4EFE6] font-normal">
+        <p className="font-display text-4xl sm:text-6xl tracking-[0.2em] text-[#F3ECEA] font-normal">
           {filmConfig.meta.title}
         </p>
       </div>
@@ -465,7 +465,7 @@ export function TheatreCurtainIntro({ isOpen, onComplete }: TheatreCurtainIntroP
           onClick={() => {
             skipTriggeredRef.current = true;
           }}
-          className="min-h-[44px] px-4 py-2 text-[11px] tracking-[0.24em] uppercase text-[#F4EFE6]/70 hover:text-[#DFBE88] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8A46B]"
+          className="min-h-[44px] px-4 py-2 text-[11px] tracking-[0.24em] uppercase text-[#F3ECEA]/70 hover:text-[#F06A78] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0485A]"
         >
           {filmConfig.meta.skipIntroLabel}
         </button>

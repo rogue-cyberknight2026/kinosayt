@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'motion/react';
-import { ArrowDown, Play } from 'lucide-react';
+import { ArrowDown, Play, Star } from 'lucide-react';
 import { filmConfig } from '../config/filmConfig';
 import { CinemaImage } from './CinemaImage';
 
@@ -227,8 +227,9 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
             <span aria-hidden="true" className="text-white/25">
               ·
             </span>
-            <span className="font-mono tabular-nums text-[#F2EFE9]/85">
-              {filmConfig.meta.characterCountLabel}
+            <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-[#F2EFE9]/90">
+              <Star className="w-3 h-3 text-[#D4A359] fill-[#D4A359]" aria-hidden="true" />
+              <span>IMDb {filmConfig.meta.imdbRating}</span>
             </span>
 
             <span aria-hidden="true" className="text-white/25">
@@ -247,16 +248,6 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
             className="mt-5 font-display italic text-xl sm:text-2xl text-[#E8C282]/95 max-w-xl leading-snug"
           >
             “{filmConfig.meta.tagline}”
-          </motion.p>
-
-          {/* Brief Story Hook */}
-          <motion.p
-            initial={{ opacity: 0, y: 14 }}
-            animate={introDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
-            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.44 }}
-            className="mt-3 text-sm sm:text-base leading-[1.75] text-[#F2EFE9]/80 max-w-xl"
-          >
-            {filmConfig.meta.heroSynopsis}
           </motion.p>
 
           {/* Primary Actions */}

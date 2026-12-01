@@ -47,13 +47,11 @@ export const filmConfig = {
     tagline: 'Bəzən insan özünü günahkar hesab edərək özünü uçuruma aparır.',
     subTagline:
       'Bəzən insan birini itirdikdən sonra onun yoxluğuna deyil, özünü bağışlaya bilməməsinə məğlub olur.',
-    directorCredit: 'Ssenarist və Quruluş: Kənan Vəliyev',
+    directorCredit: 'Kənan Vəliyevin filmi',
+    imdbRating: '8.4',
     ageRating: '16+',
     runtimeShort: '60+ dəq',
-    characterCountLabel: '12 əsas obraz',
     genres: ['Psixoloji dram'],
-    heroSynopsis:
-      'Qardaşı Muradın həyatını itirdiyi ağır avtomobil qəzasından sağ çıxan 19 yaşlı Cavid bütün günahı öz üzərinə götürür. İnsanlardan uzaqlaşıb boş tikililərdə yaşayan Cavid hər gecə Muradı görür — ta ki Nigar onun həyatına daxil olana qədər.',
     releaseYear: '2027',
     productionCompany: 'Şirvan · Azərbaycan',
     contactEmail: 'press@ucurumfilm.example',
@@ -290,8 +288,8 @@ export const filmConfig = {
   ] satisfies GalleryEntry[],
 
   premiere: {
-    targetIsoDate: '2027-10-15T20:00:00+04:00',
-    date: '15 Oktyabr 2027 (İlkin Tarix)',
+    targetIsoDate: '2027-04-01T20:00:00+04:00',
+    date: 'Aprel 2027',
     venue: 'Şirvan Şəhər Kinoteatrı (Şirvan Klub)',
     ctaLabel: 'İLKİN BİLET REZERVASİYASI',
     noticeTitle: 'Premyera Dəvətnaməsi və İlkin Rezervasiya',
@@ -299,7 +297,6 @@ export const filmConfig = {
       'Kənan Vəliyevin «UÇURUM» filminin qala gecəsi üçün yerinizi öncədən qeydiyyatdan keçirin. Satış açılan anda şəxsi dəvət kodunuz göndəriləcək.',
     ticketTiers: [
       { id: 'qala', name: 'Qala Gecəsi', desc: 'Ssenarist və heyətlə görüş + Ssenari bukleti' },
-      { id: 'balcony', name: 'VIP Balkon', desc: 'Mərkəzi akustik zona + Xatirə film nişanı' },
       { id: 'standard', name: 'Əsas Zal', desc: 'Premyera günü ilk nümayiş sessiyası' },
     ],
   },

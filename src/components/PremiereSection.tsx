@@ -197,7 +197,7 @@ export function PremiereSection() {
                     <p className="text-[10px] tracking-[0.24em] uppercase text-[#9CA8B3]">
                       Nümayiş Kateqoriyasını Seçin
                     </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {filmConfig.premiere.ticketTiers.map((tier) => {
                         const active = selectedTier === tier.id;
                         return (

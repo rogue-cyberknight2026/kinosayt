@@ -29,7 +29,7 @@ export function Footer() {
           </p>
           <p className="inline-flex items-center gap-1.5 tracking-[0.14em] text-[#9CA8B3]">
             <span>Made with</span>
-            <Heart className="w-3.5 h-3.5 text-[#D4A359] fill-[#D4A359]" aria-label="heart" />
+            <Heart className="w-3.5 h-3.5 text-[#D93848] fill-[#D93848]" aria-label="heart" />
             <span>by</span>
             <span className="text-[#F2EFE9] font-medium">Hasan Alakbarzzde</span>
           </p>

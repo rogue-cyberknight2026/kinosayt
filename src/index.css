@@ -5,27 +5,28 @@
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-obsidian: #050506;
-  --color-charcoal: #0B0B0D;
-  --color-burgundy: #68121F;
-  --color-ivory: #F4EFE6;
-  --color-ivory-muted: #A8A095;
-  --color-gold: #C8A46B;
-  --color-gold-bright: #E0C08B;
+  --color-obsidian: #050709;
+  --color-charcoal: #090E13;
+  --color-abyss: #15516E;
+  --color-burgundy: #7D1928;
+  --color-ivory: #F2EFE9;
+  --color-ivory-muted: #9CA8B3;
+  --color-gold: #D4A359;
+  --color-gold-bright: #E8C282;
 }
 
 @layer base {
   html {
-    background-color: #050506;
-    color: #F4EFE6;
+    background-color: #050709;
+    color: #F2EFE9;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
   }
 
   body {
     overflow-x: hidden;
-    background-color: #050506;
-    color: #F4EFE6;
+    background-color: #050709;
+    color: #F2EFE9;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -58,24 +59,24 @@
   will-change: transform;
 }
 
-/* Distant lighthouse sweeping beam in the Caspian mist */
-@keyframes lighthouseSweep {
+/* Distant oncoming headlight haze drifting through night street fog */
+@keyframes headlightSweep {
   0% {
-    transform: rotate(-16deg) scaleX(0.95);
-    opacity: 0.25;
+    transform: rotate(-10deg) scaleX(0.92);
+    opacity: 0.22;
   }
   50% {
-    transform: rotate(10deg) scaleX(1.08);
-    opacity: 0.55;
+    transform: rotate(8deg) scaleX(1.06);
+    opacity: 0.48;
   }
   100% {
-    transform: rotate(-16deg) scaleX(0.95);
-    opacity: 0.25;
+    transform: rotate(-10deg) scaleX(0.92);
+    opacity: 0.22;
   }
 }
 
-.animate-lighthouse-sweep {
-  animation: lighthouseSweep 14s ease-in-out infinite;
+.animate-headlight-sweep {
+  animation: headlightSweep 12s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
@@ -100,7 +101,31 @@
   animation-play-state: paused;
 }
 
-/* Expanding beacon ring around interactive play medallion */
+/* Subtle amber/teal anamorphic flare streak */
+.anamorphic-line {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(21, 81, 110, 0.45) 22%,
+    rgba(212, 163, 89, 0.72) 50%,
+    rgba(21, 81, 110, 0.45) 78%,
+    transparent 100%
+  );
+}
+
+.editorial-divider {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 20%,
+    rgba(212, 163, 89, 0.32) 50%,
+    rgba(255, 255, 255, 0.08) 80%,
+    transparent 100%
+  );
+}
+
+/* Expanding signal ring around interactive play medallion */
 @keyframes beaconPulse {
   0% {
     transform: scale(0.96);
@@ -122,7 +147,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-cinema-push,
-  .animate-lighthouse-sweep,
+  .animate-headlight-sweep,
   .animate-marquee-slow,
   .animate-beacon-ring {
     animation: none;
@@ -133,11 +158,11 @@
   width: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #050506;
+  background: #050709;
 }
 ::-webkit-scrollbar-thumb {
-  background: #232328;
+  background: #1A2B36;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #c8a46b;
+  background: #15516E;
 }

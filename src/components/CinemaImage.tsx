@@ -23,10 +23,10 @@ export function CinemaImage({
       <div
         role="img"
         aria-label={alt}
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#141418] via-[#0B0B0D] to-[#210A10] text-[#B8B0A2] p-6 text-center ${className}`}
+        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#0F171E] via-[#070B0E] to-[#15516E]/45 text-[#9CA8B3] p-6 text-center ${className}`}
       >
-        <Film className="w-7 h-7 text-[#C8A46B]/60 mb-2" aria-hidden="true" />
-        <span className="font-display text-lg tracking-wider text-[#F3EDE2]/80">
+        <Film className="w-7 h-7 text-[#D4A359]/65 mb-2" aria-hidden="true" />
+        <span className="font-display text-lg tracking-wider text-[#F2EFE9]/85">
           {fallbackTitle || 'UÇURUM'}
         </span>
       </div>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'motion/react';
-import { ArrowDown, Play, Star } from 'lucide-react';
+import { ArrowDown, Play } from 'lucide-react';
 import { filmConfig } from '../config/filmConfig';
 import { CinemaImage } from './CinemaImage';
 
@@ -12,7 +12,7 @@ interface HeroSectionProps {
 export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const dustCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [beamPos, setBeamPos] = useState({ x: 72, y: 42 });
+  const [beamPos, setBeamPos] = useState({ x: 52, y: 48 });
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -34,13 +34,13 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
 
-    const motes = Array.from({ length: 30 }, () => ({
+    const motes = Array.from({ length: 32 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: Math.random() * 1.3 + 0.35,
-      vx: (Math.random() - 0.5) * 0.16,
-      vy: -(Math.random() * 0.2 + 0.05),
-      alpha: Math.random() * 0.34 + 0.08,
+      r: Math.random() * 1.2 + 0.3,
+      vx: (Math.random() - 0.5) * 0.14,
+      vy: Math.random() * 0.38 + 0.14,
+      alpha: Math.random() * 0.28 + 0.06,
     }));
 
     const handleResize = () => {
@@ -55,13 +55,13 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
       for (const m of motes) {
         m.x += m.vx;
         m.y += m.vy;
-        if (m.y < -10) m.y = height + 10;
+        if (m.y > height + 10) m.y = -10;
         if (m.x < -10) m.x = width + 10;
         if (m.x > width + 10) m.x = -10;
 
         ctx.beginPath();
         ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(224, 192, 139, ${m.alpha})`;
+        ctx.fillStyle = `rgba(182, 214, 232, ${m.alpha})`;
         ctx.fill();
       }
       animId = requestAnimationFrame(render);
@@ -93,7 +93,7 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
       id="top"
       ref={sectionRef}
       onPointerMove={handlePointerMove}
-      className="relative min-h-[100svh] w-full overflow-hidden flex items-end pb-14 sm:pb-20 pt-28 bg-[#050506]"
+      className="relative min-h-[100svh] w-full overflow-hidden flex items-end pb-14 sm:pb-20 pt-28 bg-[#050709]"
     >
       {/* Opening Shot Background with scroll parallax & slow anamorphic push */}
       <motion.div style={{ y: backdropY }} className="absolute inset-0 overflow-hidden">
@@ -106,26 +106,26 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
             src={filmConfig.media.heroImage}
             alt={filmConfig.media.heroImageAlt}
             loading="eager"
-            className="w-full h-full object-cover object-center animate-cinema-push opacity-90"
+            className="w-full h-full object-cover object-center animate-cinema-push opacity-92"
           />
         </div>
 
-        {/* Distant sweeping lighthouse beam cutting through Caspian mist */}
+        {/* Oncoming night-road headlight haze */}
         <div
           aria-hidden="true"
           style={{
-            transformOrigin: '78% 36%',
+            transformOrigin: '49% 54%',
             background:
-              'conic-gradient(from 235deg at 78% 36%, transparent 0deg, rgba(224,192,139,0.12) 18deg, rgba(244,239,230,0.05) 32deg, transparent 52deg)',
+              'conic-gradient(from 165deg at 49% 54%, transparent 0deg, rgba(212,163,89,0.12) 14deg, rgba(21,81,110,0.1) 30deg, transparent 52deg)',
           }}
-          className="absolute inset-0 pointer-events-none animate-lighthouse-sweep"
+          className="absolute inset-0 pointer-events-none animate-headlight-sweep"
         />
 
-        {/* Interactive warm ambient spotlight following cursor */}
+        {/* Interactive warm streetlamp spotlight following cursor */}
         <div
           aria-hidden="true"
           style={{
-            background: `radial-gradient(540px circle at ${beamPos.x}% ${beamPos.y}%, rgba(224,192,139,0.14), transparent 65%)`,
+            background: `radial-gradient(540px circle at ${beamPos.x}% ${beamPos.y}%, rgba(212,163,89,0.13), rgba(21,81,110,0.06) 40%, transparent 70%)`,
           }}
           className="absolute inset-0 pointer-events-none transition-[background] duration-300 ease-out"
         />
@@ -133,11 +133,11 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
         {/* Measured directional scrims */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#050506]/96 via-[#050506]/60 to-transparent"
+          className="absolute inset-0 bg-gradient-to-r from-[#050709]/96 via-[#050709]/62 to-transparent"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#050506] via-[#050506]/32 to-[#050506]/45"
+          className="absolute inset-0 bg-gradient-to-t from-[#050709] via-[#050709]/34 to-[#050709]/48"
         />
 
         <canvas
@@ -146,6 +146,17 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
           className="absolute inset-0 w-full h-full pointer-events-none"
         />
         <div aria-hidden="true" className="absolute inset-0 film-grain pointer-events-none" />
+
+        {/* Subtle 35mm Widescreen Cinema Framing Corners */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden md:block absolute inset-x-10 lg:inset-x-14 top-24 bottom-10"
+        >
+          <span className="absolute top-0 left-0 w-5 h-5 border-t border-l border-white/15" />
+          <span className="absolute top-0 right-0 w-5 h-5 border-t border-r border-white/15" />
+          <span className="absolute bottom-0 left-0 w-5 h-5 border-b border-l border-[#D4A359]/25" />
+          <span className="absolute bottom-0 right-0 w-5 h-5 border-b border-r border-[#D4A359]/25" />
+        </div>
       </motion.div>
 
       {/* Hero Cinema Information Hierarchy */}
@@ -158,7 +169,7 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
             initial={{ opacity: 0, y: 10 }}
             animate={introDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
             transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 0.05 }}
-            className="text-[11px] sm:text-xs tracking-[0.3em] uppercase text-[#C8A46B] mb-4"
+            className="text-[11px] sm:text-xs tracking-[0.28em] uppercase text-[#D4A359] mb-4"
           >
             {filmConfig.meta.label}
           </motion.p>
@@ -171,64 +182,79 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
                 : { opacity: 0, y: 24, letterSpacing: '0.14em' }
             }
             transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.14 }}
-            className="font-display text-[clamp(3.8rem,9.5vw,8.6rem)] font-normal leading-[0.88] text-[#F4EFE6] text-balance"
+            className="font-display text-[clamp(3.8rem,9.5vw,8.6rem)] font-normal leading-[0.88] text-[#F2EFE9] text-balance"
           >
             {filmConfig.meta.title}
           </motion.h1>
 
+          {/* Subtle Anamorphic Title Rule */}
+          <motion.div
+            aria-hidden="true"
+            initial={{ scaleX: 0, opacity: 0 }}
+            animate={introDone ? { scaleX: 1, opacity: 1 } : { scaleX: 0, opacity: 0 }}
+            transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.22 }}
+            style={{ transformOrigin: 'left' }}
+            className="mt-4 h-px w-48 sm:w-64 anamorphic-line"
+          />
+
           <motion.p
             initial={{ opacity: 0, y: 10 }}
             animate={introDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
-            transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1], delay: 0.24 }}
-            className="mt-3 text-sm sm:text-base tracking-[0.14em] text-[#A8A095]"
+            transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1], delay: 0.26 }}
+            className="mt-3 text-sm sm:text-base tracking-[0.12em] text-[#9CA8B3]"
           >
             {filmConfig.meta.directorCredit}
           </motion.p>
 
-          {/* Unboxed Editorial Metadata Strip (Zero-Pill Discipline) */}
+          {/* Unboxed Screenplay Metadata Strip (Zero-Pill Discipline) */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={introDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
             transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1], delay: 0.32 }}
-            className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs tracking-[0.12em] uppercase text-[#A8A095]"
+            className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs tracking-[0.12em] uppercase text-[#9CA8B3]"
           >
-            <a
-              href={filmConfig.meta.imdbUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="IMDb səhifəsinə keçid"
-              className="inline-flex items-center gap-1.5 text-[#E0C08B] hover:text-[#F4EFE6] font-semibold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8A46B]"
-            >
-              <Star className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-              <span className="tabular-nums">{filmConfig.meta.imdbDisplay}</span>
-            </a>
-
-            <span aria-hidden="true" className="text-white/25">
-              ·
-            </span>
-            <span className="font-mono tabular-nums text-[#F4EFE6]/90">
-              {filmConfig.meta.ageRating}
+            <span className="text-[#E8C282] font-medium">
+              {filmConfig.meta.genres.join(' / ')}
             </span>
 
             <span aria-hidden="true" className="text-white/25">
               ·
             </span>
-            <span className="font-mono tabular-nums text-[#F4EFE6]/85">
+            <span className="font-mono tabular-nums text-[#F2EFE9]/90">
               {filmConfig.meta.runtimeShort}
             </span>
 
             <span aria-hidden="true" className="text-white/25">
               ·
             </span>
-            <span className="text-[#F4EFE6]/85">{filmConfig.meta.genres.join(' / ')}</span>
+            <span className="font-mono tabular-nums text-[#F2EFE9]/85">
+              {filmConfig.meta.characterCountLabel}
+            </span>
+
+            <span aria-hidden="true" className="text-white/25">
+              ·
+            </span>
+            <span className="font-mono tabular-nums text-[#F2EFE9]/90">
+              {filmConfig.meta.ageRating}
+            </span>
           </motion.div>
 
-          {/* Brief 2-line Story Hook */}
+          {/* Cover Tagline */}
           <motion.p
             initial={{ opacity: 0, y: 14 }}
             animate={introDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
-            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.42 }}
-            className="mt-6 text-sm sm:text-base leading-[1.75] text-[#F4EFE6]/85 max-w-xl"
+            transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1], delay: 0.38 }}
+            className="mt-5 font-display italic text-xl sm:text-2xl text-[#E8C282]/95 max-w-xl leading-snug"
+          >
+            “{filmConfig.meta.tagline}”
+          </motion.p>
+
+          {/* Brief Story Hook */}
+          <motion.p
+            initial={{ opacity: 0, y: 14 }}
+            animate={introDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.44 }}
+            className="mt-3 text-sm sm:text-base leading-[1.75] text-[#F2EFE9]/80 max-w-xl"
           >
             {filmConfig.meta.heroSynopsis}
           </motion.p>
@@ -238,58 +264,72 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
             initial={{ opacity: 0, y: 14 }}
             animate={introDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
             transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1], delay: 0.52 }}
-            className="mt-9 flex flex-wrap items-center gap-4 sm:gap-5"
+            className="mt-8 flex flex-wrap items-center gap-4 sm:gap-5"
           >
             <button
               type="button"
               onClick={() => scrollToSection('premyera')}
-              className="inline-flex items-center justify-center min-h-[48px] px-7 py-3 bg-[#68121F] hover:bg-[#821828] text-[#F4EFE6] text-[11px] tracking-[0.24em] uppercase font-medium transition-all duration-300 hover:shadow-[0_0_28px_rgba(104,18,31,0.55)] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8A46B]"
+              className="group relative overflow-hidden inline-flex items-center justify-center min-h-[48px] px-7 py-3 bg-[#15516E] hover:bg-[#1C6A8F] border border-[#2D7DA1]/40 text-[#F2EFE9] text-[11px] tracking-[0.24em] uppercase font-medium transition-all duration-300 hover:shadow-[0_0_32px_rgba(21,81,110,0.65)] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A359]"
             >
-              BİLET AL
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/18 to-transparent"
+              />
+              <span className="relative">BİLET AL</span>
             </button>
 
             <button
               type="button"
               onClick={onWatchTrailer}
-              className="inline-flex items-center gap-3 min-h-[48px] px-7 py-3 border border-white/20 hover:border-[#C8A46B] bg-[#0B0B0D]/75 text-[#F4EFE6] hover:text-[#E0C08B] text-[11px] tracking-[0.24em] uppercase font-medium transition-colors duration-300 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8A46B]"
+              className="group inline-flex items-center gap-3 min-h-[48px] px-7 py-3 border border-white/20 hover:border-[#D4A359] bg-[#090E13]/80 backdrop-blur-sm text-[#F2EFE9] hover:text-[#E8C282] text-[11px] tracking-[0.24em] uppercase font-medium transition-all duration-300 hover:shadow-[0_0_24px_rgba(212,163,89,0.18)] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A359]"
             >
-              <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+              <Play
+                className="w-3.5 h-3.5 fill-current transition-transform duration-300 group-hover:scale-110"
+                aria-hidden="true"
+              />
               <span>TREYLERƏ BAX</span>
             </button>
 
             <button
               type="button"
               onClick={() => scrollToSection('film')}
-              className="group relative min-h-[44px] px-2 py-2 text-[11px] tracking-[0.24em] uppercase text-[#A8A095] hover:text-[#E0C08B] transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8A46B]"
+              className="group relative min-h-[44px] px-2 py-2 text-[11px] tracking-[0.24em] uppercase text-[#9CA8B3] hover:text-[#E8C282] transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A359]"
             >
               <span>FİLMİ KƏŞF ET</span>
               <span
                 aria-hidden="true"
-                className="block mt-1 h-px w-full bg-[#C8A46B]/40 group-hover:bg-[#E0C08B] transition-colors"
+                className="block mt-1 h-px w-full bg-[#D4A359]/40 group-hover:bg-[#E8C282] transition-colors"
               />
             </button>
           </motion.div>
         </div>
 
-        {/* Desktop Scroll Cue */}
-        <motion.button
-          type="button"
-          onClick={() => scrollToSection('film')}
+        {/* Desktop Scroll Cue & Scene Coordinate */}
+        <motion.div
           initial={{ opacity: 0 }}
           animate={introDone ? { opacity: 1 } : { opacity: 0 }}
           transition={{ delay: 0.9, duration: 0.8 }}
-          aria-label="Aşağı sürüşdür"
-          className="hidden lg:flex flex-col items-center gap-3 text-[10px] tracking-[0.28em] uppercase text-[#A8A095] hover:text-[#E0C08B] transition-colors cursor-pointer pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8A46B]"
+          className="hidden lg:flex flex-col items-end gap-6 pb-2"
         >
-          <span className="[writing-mode:vertical-rl] rotate-180">AŞAĞI</span>
-          <motion.span
-            animate={{ y: [0, 5, 0] }}
-            transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-            className="text-[#C8A46B]"
+          <p className="font-mono text-[10px] tracking-[0.26em] uppercase text-[#9CA8B3]/70">
+            SƏHNƏ 42 · SON YOL
+          </p>
+          <button
+            type="button"
+            onClick={() => scrollToSection('film')}
+            aria-label="Aşağı sürüşdür"
+            className="flex flex-col items-center gap-3 text-[10px] tracking-[0.28em] uppercase text-[#9CA8B3] hover:text-[#E8C282] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A359]"
           >
-            <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
-          </motion.span>
-        </motion.button>
+            <span className="[writing-mode:vertical-rl] rotate-180">AŞAĞI</span>
+            <motion.span
+              animate={{ y: [0, 5, 0] }}
+              transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+              className="text-[#D4A359]"
+            >
+              <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+            </motion.span>
+          </button>
+        </motion.div>
       </motion.div>
     </section>
   );

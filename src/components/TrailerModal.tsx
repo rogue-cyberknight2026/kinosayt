@@ -6,19 +6,20 @@ import { CinemaImage } from './CinemaImage';
 
 interface TrailerModalProps {
   isOpen: boolean;
+  initialTime?: number;
   onClose: () => void;
 }
 
-const TEASER_TOTAL_SECONDS = 28;
+const TEASER_TOTAL_SECONDS = 36;
 
-export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
+export function TrailerModal({ isOpen, initialTime = 0, onClose }: TrailerModalProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
+  const [currentTime, setCurrentTime] = useState(initialTime);
   const [duration, setDuration] = useState(TEASER_TOTAL_SECONDS);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -38,14 +39,15 @@ export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
 
         const ctx = new AudioCtx();
         const masterGain = ctx.createGain();
-        masterGain.gain.setValueAtTime(isMuted ? 0 : 0.08, ctx.currentTime);
+        masterGain.gain.setValueAtTime(isMuted ? 0 : 0.085, ctx.currentTime);
         masterGain.connect(ctx.destination);
 
         const filter = ctx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(340, ctx.currentTime);
+        filter.frequency.setValueAtTime(380, ctx.currentTime);
         filter.connect(masterGain);
 
+        // Melancholic D-minor cinematic pad (D2, A2, F3)
         const osc1 = ctx.createOscillator();
         osc1.type = 'sawtooth';
         osc1.frequency.setValueAtTime(73.42, ctx.currentTime);
@@ -58,8 +60,17 @@ export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
         osc3.type = 'sine';
         osc3.frequency.setValueAtTime(174.61, ctx.currentTime);
 
+        // Subtle heartbeat LFO modulating filter cutoff
+        const lfo = ctx.createOscillator();
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(0.65, ctx.currentTime);
+        const lfoGain = ctx.createGain();
+        lfoGain.gain.setValueAtTime(95, ctx.currentTime);
+        lfo.connect(lfoGain);
+        lfoGain.connect(filter.frequency);
+
         const gain3 = ctx.createGain();
-        gain3.gain.setValueAtTime(0.35, ctx.currentTime);
+        gain3.gain.setValueAtTime(0.32, ctx.currentTime);
 
         osc1.connect(filter);
         osc2.connect(filter);
@@ -69,6 +80,7 @@ export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
         osc1.start();
         osc2.start();
         osc3.start();
+        lfo.start();
 
         audioCtxRef.current = ctx;
         masterGainRef.current = masterGain;
@@ -78,7 +90,7 @@ export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
     };
 
     startAmbientAudio();
-    setCurrentTime(0);
+    setCurrentTime(initialTime);
     setDuration(TEASER_TOTAL_SECONDS);
     setIsPlaying(true);
 
@@ -89,12 +101,12 @@ export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
         masterGainRef.current = null;
       }
     };
-  }, [isOpen, hasRealVideo]);
+  }, [isOpen, initialTime, hasRealVideo]);
 
   useEffect(() => {
     if (!masterGainRef.current || !audioCtxRef.current) return;
     const now = audioCtxRef.current.currentTime;
-    const target = isPlaying && !isMuted ? 0.08 : 0;
+    const target = isPlaying && !isMuted ? 0.085 : 0;
     masterGainRef.current.gain.setTargetAtTime(target, now, 0.15);
     if (isPlaying && audioCtxRef.current.state === 'suspended') {
       audioCtxRef.current.resume().catch(() => {});
@@ -198,20 +210,20 @@ export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.4 }}
-          className="fixed inset-0 z-50 bg-[#040405]/98 flex flex-col items-center justify-center p-4 sm:p-10"
+          className="fixed inset-0 z-50 bg-[#040608]/98 flex flex-col items-center justify-center p-4 sm:p-8"
         >
-          <div ref={containerRef} className="relative w-full max-w-6xl bg-[#050506] flex flex-col">
+          <div ref={containerRef} className="relative w-full max-w-6xl bg-[#050709] flex flex-col">
             {/* Minimal Top Header */}
-            <div className="flex items-center justify-between py-4 px-2 sm:px-0">
+            <div className="flex items-center justify-between py-3 px-2 sm:px-0">
               <div className="flex items-center gap-3">
-                <span className="font-display text-xl tracking-[0.18em] text-[#F4EFE6]">
+                <span className="font-display text-xl tracking-[0.18em] text-[#F2EFE9]">
                   {filmConfig.meta.title}
                 </span>
-                <span aria-hidden="true" className="text-[#C8A46B]/50">
+                <span aria-hidden="true" className="text-[#15516E]">
                   ·
                 </span>
-                <span className="text-[11px] tracking-[0.22em] uppercase text-[#A8A095]">
-                  Rəsmi Tizer
+                <span className="text-[11px] tracking-[0.22em] uppercase text-[#9CA8B3]">
+                  {activeChapter.sceneTag}
                 </span>
               </div>
 
@@ -219,14 +231,14 @@ export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
                 type="button"
                 onClick={onClose}
                 aria-label="Treyleri bağla"
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-[#A8A095] hover:text-[#F4EFE6] transition-colors cursor-pointer"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-[#9CA8B3] hover:text-[#F2EFE9] transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* 2.39:1 Screening Frame */}
-            <div className="relative aspect-[16/9] sm:aspect-[2.39/1] w-full bg-[#030304] overflow-hidden flex items-center justify-center border border-white/10">
+            <div className="relative aspect-[16/9] sm:aspect-[2.39/1] w-full bg-[#030406] overflow-hidden flex items-center justify-center border border-[#15516E]/45">
               {hasRealVideo ? (
                 <video
                   ref={videoRef}
@@ -249,39 +261,46 @@ export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={activeChapter.timeStart}
-                      initial={{ opacity: 0, scale: 1.08 }}
+                      initial={{ opacity: 0, scale: 1.09 }}
                       animate={{ opacity: 0.78, scale: isPlaying ? 1.0 : 1.04 }}
                       exit={{ opacity: 0 }}
-                      transition={{ duration: 1.8, ease: 'easeOut' }}
+                      transition={{ duration: 2.2, ease: 'easeOut' }}
                       className="absolute inset-0"
                     >
                       <CinemaImage
                         src={activeChapter.image}
                         alt={activeChapter.intertitle}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover object-center"
                       />
                     </motion.div>
                   </AnimatePresence>
 
                   <div
                     aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-[#050506]/90 via-[#050506]/35 to-[#050506]/60"
+                    className="absolute inset-0 bg-gradient-to-t from-[#050709]/95 via-[#050709]/35 to-[#050709]/65"
                   />
                   <div aria-hidden="true" className="absolute inset-0 film-grain pointer-events-none" />
 
-                  <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-8">
+                  <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-6 sm:px-12">
                     <AnimatePresence mode="wait">
                       <motion.div
                         key={activeChapter.intertitle}
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -8 }}
-                        transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+                        transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+                        className="max-w-3xl space-y-3"
                       >
-                        <p className="font-display text-3xl sm:text-5xl md:text-6xl tracking-[0.14em] text-[#F4EFE6] font-normal">
+                        <p className="font-mono text-[10px] tracking-[0.28em] uppercase text-[#D4A359]">
+                          {activeChapter.sceneTag}
+                        </p>
+                        <p className="font-display text-3xl sm:text-5xl md:text-6xl tracking-[0.1em] text-[#F2EFE9] font-normal">
                           {activeChapter.intertitle}
                         </p>
-                        <p className="mt-3 font-display italic text-lg sm:text-2xl text-[#C8A46B]">
+                        <p className="font-display italic text-lg sm:text-2xl text-[#E8C282]">
+                          {activeChapter.dialogue}
+                        </p>
+                        <p className="text-xs tracking-[0.14em] uppercase text-[#9CA8B3]">
                           {activeChapter.subtitle}
                         </p>
                       </motion.div>
@@ -291,9 +310,9 @@ export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
               )}
             </div>
 
-            {/* Chapter Jump Strip (for teaser playback) */}
+            {/* 6-Scene Chapter Jump Strip */}
             {!hasRealVideo && (
-              <div className="grid grid-cols-4 gap-2 pt-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-3">
                 {filmConfig.media.teaserChapters.map((chapter, idx) => {
                   const isCurrent = activeChapter.timeStart === chapter.timeStart;
                   return (
@@ -303,11 +322,11 @@ export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
                       onClick={() => handleSeek(chapter.timeStart + 0.05)}
                       className={`px-3 py-2 text-left border transition-colors cursor-pointer truncate ${
                         isCurrent
-                          ? 'border-[#C8A46B]/60 bg-[#0D0D11] text-[#E0C08B]'
-                          : 'border-white/8 bg-[#050506] text-[#A8A095] hover:border-white/20 hover:text-[#F4EFE6]'
+                          ? 'border-[#15516E] bg-[#0B1822] text-[#E8C282]'
+                          : 'border-white/8 bg-[#050709] text-[#9CA8B3] hover:border-white/20 hover:text-[#F2EFE9]'
                       }`}
                     >
-                      <span className="font-mono text-[10px] tracking-[0.16em] block tabular-nums">
+                      <span className="font-mono text-[10px] tracking-[0.14em] block tabular-nums truncate">
                         {String(idx + 1).padStart(2, '0')} · {chapter.intertitle}
                       </span>
                     </button>
@@ -317,9 +336,9 @@ export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
             )}
 
             {/* Minimal Theatre Controls */}
-            <div className="py-5 px-2 sm:px-0 space-y-4">
+            <div className="py-4 px-2 sm:px-0 space-y-3.5">
               <div className="flex items-center gap-4">
-                <span className="font-mono text-[11px] tabular-nums text-[#A8A095] w-11">
+                <span className="font-mono text-[11px] tabular-nums text-[#9CA8B3] w-11">
                   {formatTime(currentTime)}
                 </span>
                 <input
@@ -330,9 +349,9 @@ export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
                   step={0.1}
                   value={currentTime}
                   onChange={(e) => handleSeek(parseFloat(e.target.value))}
-                  className="w-full h-1 bg-white/15 accent-[#C8A46B] cursor-pointer"
+                  className="w-full h-1 bg-white/15 accent-[#15516E] cursor-pointer"
                 />
-                <span className="font-mono text-[11px] tabular-nums text-[#A8A095] w-11 text-right">
+                <span className="font-mono text-[11px] tabular-nums text-[#9CA8B3] w-11 text-right">
                   {formatTime(duration)}
                 </span>
               </div>
@@ -343,7 +362,7 @@ export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
                     type="button"
                     onClick={togglePlay}
                     aria-label={isPlaying ? 'Fasilə ver' : 'Oynat'}
-                    className="min-h-[40px] px-4 inline-flex items-center gap-2 text-[11px] tracking-[0.2em] uppercase text-[#F4EFE6] hover:text-[#C8A46B] border border-white/15 hover:border-[#C8A46B]/50 transition-colors cursor-pointer"
+                    className="min-h-[40px] px-4 inline-flex items-center gap-2 text-[11px] tracking-[0.2em] uppercase text-[#F2EFE9] hover:text-[#E8C282] border border-white/15 hover:border-[#D4A359]/50 transition-colors cursor-pointer"
                   >
                     {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                     <span>{isPlaying ? 'Fasilə' : 'Oynat'}</span>
@@ -353,21 +372,21 @@ export function TrailerModal({ isOpen, onClose }: TrailerModalProps) {
                     type="button"
                     onClick={toggleMute}
                     aria-label={isMuted ? 'Səsi aç' : 'Səsi bağla'}
-                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-[#A8A095] hover:text-[#F4EFE6] border border-white/15 transition-colors cursor-pointer"
+                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-[#9CA8B3] hover:text-[#F2EFE9] border border-white/15 transition-colors cursor-pointer"
                   >
                     {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                   </button>
                 </div>
 
                 <div className="flex items-center gap-4">
-                  <span className="hidden sm:inline text-[10px] font-mono tracking-[0.16em] uppercase text-[#A8A095]/65">
+                  <span className="hidden sm:inline text-[10px] font-mono tracking-[0.16em] uppercase text-[#9CA8B3]/65">
                     SPACE · Oynat &nbsp;|&nbsp; F · Tam ekran &nbsp;|&nbsp; ESC · Bağla
                   </span>
                   <button
                     type="button"
                     onClick={toggleFullscreen}
                     aria-label={isFullscreen ? 'Tam ekrandan çıx' : 'Tam ekran'}
-                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-[#A8A095] hover:text-[#F4EFE6] border border-white/15 transition-colors cursor-pointer"
+                    className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-[#9CA8B3] hover:text-[#F2EFE9] border border-white/15 transition-colors cursor-pointer"
                   >
                     {isFullscreen ? (
                       <Minimize2 className="w-4 h-4" />

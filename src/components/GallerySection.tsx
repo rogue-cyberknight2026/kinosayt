@@ -109,17 +109,27 @@ export function GallerySection() {
     lightboxIndex !== null ? items[lightboxIndex] : null;
 
   return (
-    <section id="gallery" className="relative py-24 sm:py-36 bg-[#070709] overflow-x-clip">
-      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14">
-        <div className="mb-12 sm:mb-16 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <p className="text-[11px] tracking-[0.3em] uppercase text-[#C8A46B] mb-3">
-              04 · KADR ARXASI
-            </p>
-            <h2 className="font-display text-3xl sm:text-5xl font-normal text-[#F4EFE6]">
-              Çəkiliş Meydançasından
-            </h2>
-          </div>
+    <section id="gallery" className="relative py-24 sm:py-36 bg-[#080C10] overflow-x-clip">
+      <div aria-hidden="true" className="editorial-divider absolute top-0 inset-x-0" />
+
+      {/* Subtle Petrol-Teal Atmospheric Stage Glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-20 h-[560px]"
+        style={{
+          background:
+            'radial-gradient(620px circle at 50% 48%, rgba(21, 81, 110, 0.16), transparent 72%)',
+        }}
+      />
+
+      <div className="relative z-10 max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14">
+        <div className="mb-12 sm:mb-16">
+          <p className="text-[11px] tracking-[0.3em] uppercase text-[#D4A359] mb-3">
+            04 · FİLMDƏN KADRLAR
+          </p>
+          <h2 className="font-display text-3xl sm:text-5xl font-normal text-[#F2EFE9] text-balance">
+            Səhnələrdən Görüntülər
+          </h2>
         </div>
 
         {/* Stacked Swipeable & Auto-Advancing Photo Deck */}
@@ -193,9 +203,9 @@ export function GallerySection() {
                         setActiveIndex(idx);
                       }
                     }}
-                    className={`w-full h-full rounded-[24px] sm:rounded-[28px] overflow-hidden bg-[#050506] border shadow-[0_26px_64px_rgba(0,0,0,0.8)] ${
+                    className={`w-full h-full rounded-[24px] sm:rounded-[28px] overflow-hidden bg-[#050709] border shadow-[0_26px_64px_rgba(0,0,0,0.8)] ${
                       isFront
-                        ? 'border-[#C8A46B]/40 cursor-grab active:cursor-grabbing'
+                        ? 'border-[#15516E] cursor-grab active:cursor-grabbing shadow-[0_28px_72px_rgba(21,81,110,0.25)]'
                         : 'border-white/12 cursor-pointer hover:border-white/30'
                     }`}
                   >
@@ -210,8 +220,8 @@ export function GallerySection() {
                       className="absolute inset-0 pointer-events-none"
                       style={{
                         background: isFront
-                          ? 'linear-gradient(to top, rgba(5,5,6,0.92) 6%, rgba(5,5,6,0.22) 48%, transparent 100%)'
-                          : 'rgba(5, 5, 6, 0.5)',
+                          ? 'linear-gradient(to top, rgba(5,7,9,0.92) 6%, rgba(5,7,9,0.22) 48%, transparent 100%)'
+                          : 'rgba(5, 7, 9, 0.5)',
                       }}
                     />
 
@@ -223,20 +233,20 @@ export function GallerySection() {
                           setLightboxIndex(idx);
                         }}
                         aria-label={`${item.title} tam ekran aç`}
-                        className="absolute top-4 right-4 sm:top-6 sm:right-6 min-h-[40px] min-w-[40px] rounded-full bg-[#050506]/70 border border-white/15 hover:border-[#C8A46B] text-[#F4EFE6] hover:text-[#E0C08B] inline-flex items-center justify-center transition-colors cursor-pointer"
+                        className="absolute top-4 right-4 sm:top-6 sm:right-6 min-h-[40px] min-w-[40px] rounded-full bg-[#050709]/70 border border-white/15 hover:border-[#D4A359] text-[#F2EFE9] hover:text-[#E8C282] inline-flex items-center justify-center transition-colors cursor-pointer"
                       >
                         <Expand className="w-4 h-4" aria-hidden="true" />
                       </button>
                     )}
 
                     <div className="absolute inset-x-0 bottom-0 p-6 sm:p-9 pointer-events-none">
-                      <p className="font-mono text-[10px] tracking-[0.2em] uppercase text-[#C8A46B] mb-2">
+                      <p className="font-mono text-[10px] tracking-[0.2em] uppercase text-[#D4A359] mb-2">
                         {item.location} · {item.technicalSpec}
                       </p>
-                      <h3 className="font-display text-2xl sm:text-4xl text-[#F4EFE6] leading-tight">
+                      <h3 className="font-display text-2xl sm:text-4xl text-[#F2EFE9] leading-tight">
                         {item.title}
                       </h3>
-                      <p className="mt-2 text-xs sm:text-sm text-[#A8A095] max-w-lg">
+                      <p className="mt-2 text-xs sm:text-sm text-[#9CA8B3] max-w-lg">
                         {item.caption}
                       </p>
                     </div>
@@ -246,9 +256,8 @@ export function GallerySection() {
             })}
           </div>
 
-          {/* Deck Controls, Counter & Auto-Progress */}
-          <div className="mt-14 space-y-3 px-2">
-            <div className="flex items-center justify-between">
+          <div className="mt-14 space-y-4 px-2">
+            <div className="flex items-center justify-between gap-4">
               <button
                 type="button"
                 onClick={() => {
@@ -256,12 +265,39 @@ export function GallerySection() {
                   goPrev();
                 }}
                 aria-label="Əvvəlki kadr"
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-white/15 text-[#F4EFE6] hover:border-[#C8A46B] hover:text-[#E0C08B] transition-colors cursor-pointer"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-white/15 text-[#F2EFE9] hover:border-[#D4A359] hover:text-[#E8C282] transition-colors cursor-pointer shrink-0"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
-              <span className="font-mono text-xs tabular-nums text-[#C8A46B]">
+              <div className="hidden sm:flex items-center gap-6">
+                {items.map((item, idx) => {
+                  const active = idx === activeIndex;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        resetTilt();
+                        setActiveIndex(idx);
+                      }}
+                      className={`py-2 text-[11px] tracking-[0.18em] uppercase transition-colors cursor-pointer whitespace-nowrap ${
+                        active ? 'text-[#E8C282] font-medium' : 'text-[#9CA8B3]/65 hover:text-[#F2EFE9]'
+                      }`}
+                    >
+                      {item.location}
+                      <span
+                        aria-hidden="true"
+                        className={`block mt-1 h-px transition-all duration-300 ${
+                          active ? 'w-full bg-[#D4A359]' : 'w-0 bg-transparent'
+                        }`}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+
+              <span className="sm:hidden font-mono text-xs tabular-nums text-[#D4A359]">
                 {String(activeIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
               </span>
 
@@ -272,7 +308,7 @@ export function GallerySection() {
                   goNext();
                 }}
                 aria-label="Növbəti kadr"
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-white/15 text-[#F4EFE6] hover:border-[#C8A46B] hover:text-[#E0C08B] transition-colors cursor-pointer"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-white/15 text-[#F2EFE9] hover:border-[#D4A359] hover:text-[#E8C282] transition-colors cursor-pointer shrink-0"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -286,7 +322,7 @@ export function GallerySection() {
                   animate={{ scaleX: 1 }}
                   transition={{ duration: AUTO_ADVANCE_MS / 1000, ease: 'linear' }}
                   style={{ transformOrigin: 'left' }}
-                  className="h-full bg-[#C8A46B]/80"
+                  className="h-full bg-[#15516E]"
                 />
               )}
             </div>
@@ -305,17 +341,17 @@ export function GallerySection() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setLightboxIndex(null)}
-            className="fixed inset-0 z-50 bg-[#040405]/97 backdrop-blur-sm flex flex-col justify-between p-5 sm:p-10"
+            className="fixed inset-0 z-50 bg-[#040608]/97 backdrop-blur-sm flex flex-col justify-between p-5 sm:p-10"
           >
             <div className="flex items-center justify-between max-w-5xl mx-auto w-full">
-              <span className="font-mono text-[11px] tracking-[0.22em] uppercase text-[#C8A46B]">
-                Kadr Arxası · {activeLightboxItem.location}
+              <span className="font-mono text-[11px] tracking-[0.22em] uppercase text-[#D4A359]">
+                UÇURUM · {activeLightboxItem.location}
               </span>
               <button
                 type="button"
                 onClick={() => setLightboxIndex(null)}
                 aria-label="Bağla"
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-[#F4EFE6] hover:text-[#C8A46B] cursor-pointer"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-[#F2EFE9] hover:text-[#D4A359] cursor-pointer"
               >
                 <X className="w-6 h-6" />
               </button>
@@ -341,13 +377,13 @@ export function GallerySection() {
                 </motion.div>
               </AnimatePresence>
               <div>
-                <p className="font-mono text-[10px] tracking-[0.22em] uppercase text-[#C8A46B]/85 mb-1.5">
+                <p className="font-mono text-[10px] tracking-[0.22em] uppercase text-[#D4A359]/85 mb-1.5">
                   {activeLightboxItem.technicalSpec}
                 </p>
-                <h3 className="font-display text-2xl sm:text-3xl text-[#F4EFE6]">
+                <h3 className="font-display text-2xl sm:text-3xl text-[#F2EFE9]">
                   {activeLightboxItem.title}
                 </h3>
-                <p className="mt-1 text-sm text-[#A8A095]">{activeLightboxItem.caption}</p>
+                <p className="mt-1 text-sm text-[#9CA8B3]">{activeLightboxItem.caption}</p>
               </div>
             </div>
 
@@ -358,20 +394,20 @@ export function GallerySection() {
               <button
                 type="button"
                 onClick={() => setLightboxIndex((lightboxIndex - 1 + total) % total)}
-                className="min-h-[44px] px-4 inline-flex items-center gap-2 text-[11px] tracking-[0.22em] uppercase text-[#A8A095] hover:text-[#F4EFE6] cursor-pointer"
+                className="min-h-[44px] px-4 inline-flex items-center gap-2 text-[11px] tracking-[0.22em] uppercase text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
                 Əvvəlki
               </button>
 
-              <span className="font-mono text-xs tabular-nums text-[#A8A095]">
+              <span className="font-mono text-xs tabular-nums text-[#9CA8B3]">
                 {String(lightboxIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
               </span>
 
               <button
                 type="button"
                 onClick={() => setLightboxIndex((lightboxIndex + 1) % total)}
-                className="min-h-[44px] px-4 inline-flex items-center gap-2 text-[11px] tracking-[0.22em] uppercase text-[#A8A095] hover:text-[#F4EFE6] cursor-pointer"
+                className="min-h-[44px] px-4 inline-flex items-center gap-2 text-[11px] tracking-[0.22em] uppercase text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
               >
                 Növbəti
                 <ChevronRight className="w-4 h-4" />

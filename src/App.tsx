@@ -30,6 +30,12 @@ export default function App() {
     }
   });
   const [trailerOpen, setTrailerOpen] = useState(false);
+  const [trailerStartTime, setTrailerStartTime] = useState(0);
+
+  const openTrailer = useCallback((startSeconds = 0) => {
+    setTrailerStartTime(startSeconds);
+    setTrailerOpen(true);
+  }, []);
 
   const handleIntroComplete = useCallback(() => {
     try {
@@ -54,16 +60,16 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#050506] text-[#F4EFE6] selection:bg-[#68121F] selection:text-[#F4EFE6]">
+      <div className="min-h-screen bg-[#050709] text-[#F2EFE9] selection:bg-[#15516E] selection:text-[#F2EFE9]">
         <TheatreCurtainIntro isOpen={showIntro} onComplete={handleIntroComplete} />
 
         <Navbar introActive={showIntro} />
 
         <main>
-          <HeroSection introDone={introDone} onWatchTrailer={() => setTrailerOpen(true)} />
+          <HeroSection introDone={introDone} onWatchTrailer={() => openTrailer(0)} />
           <MarqueeRibbon />
           <FilmSynopsisSection />
-          <TrailerSection onOpenTrailer={() => setTrailerOpen(true)} />
+          <TrailerSection onOpenTrailer={openTrailer} />
           <CastCrewSection />
           <GallerySection />
           <PremiereSection />
@@ -71,7 +77,11 @@ export default function App() {
 
         <Footer />
 
-        <TrailerModal isOpen={trailerOpen} onClose={() => setTrailerOpen(false)} />
+        <TrailerModal
+          isOpen={trailerOpen}
+          initialTime={trailerStartTime}
+          onClose={() => setTrailerOpen(false)}
+        />
       </div>
     </MotionConfig>
   );

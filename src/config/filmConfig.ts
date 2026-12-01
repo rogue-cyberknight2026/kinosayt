@@ -2,11 +2,19 @@ export interface CastMember {
   id: string;
   name: string;
   role: string;
+  ageLabel: string;
   characterName: string;
   image: string;
   hookLine: string;
   bio: string;
   keyScene: string;
+}
+
+export interface EnsembleCharacter {
+  name: string;
+  age: string;
+  role: string;
+  description: string;
 }
 
 export interface GalleryEntry {
@@ -18,31 +26,34 @@ export interface GalleryEntry {
   location: string;
 }
 
-export interface DossierEvent {
-  time: string;
-  title: string;
-  detail: string;
+export interface TeaserChapter {
+  timeStart: number;
+  timeEnd: number;
+  image: string;
+  sceneTag: string;
+  intertitle: string;
+  subtitle: string;
+  dialogue: string;
 }
 
 /**
- * MƏRKƏZİ FİLM KONFİQURASİYASI
- * Saytdakı bütün mətnləri, adları, treyler keçidini və premyera məlumatlarını
- * bu fayldan rahatlıqla yeniləyə bilərsiniz.
+ * MƏRKƏZİ FİLM KONFİQURASİYASI — UÇURUM
+ * Ssenarist: Kənan Vəliyev | Janr: Psixoloji dram | Müddət: 60+ dəqiqə
  */
 export const filmConfig = {
   meta: {
-    label: 'Tezliklə Ekranlarda · Orijinal Azərbaycan Filmi',
+    label: 'Psixoloji Dram · Orijinal Azərbaycan Filmi',
     title: 'UÇURUM',
-    tagline: 'Uçurumun kənarında dayanan hər kəs əslində öz içinə baxır.',
-    subTagline: 'Bəzi sirlər uçurumun dibinə düşmədən üzə çıxmır.',
-    directorCredit: 'Kənan Vəliyevin Filmi',
-    imdbDisplay: 'IMDb 7.3',
-    imdbUrl: 'https://www.imdb.com/title/tt7095054/',
+    tagline: 'Bəzən insan özünü günahkar hesab edərək özünü uçuruma aparır.',
+    subTagline:
+      'Bəzən insan birini itirdikdən sonra onun yoxluğuna deyil, özünü bağışlaya bilməməsinə məğlub olur.',
+    directorCredit: 'Ssenarist və Quruluş: Kənan Vəliyev',
     ageRating: '16+',
-    runtimeShort: '114 dəq',
-    genres: ['Sirr', 'Dram'],
+    runtimeShort: '60+ dəq',
+    characterCountLabel: '12 əsas obraz',
+    genres: ['Psixoloji dram'],
     heroSynopsis:
-      '2004-cü ilin qışında dumanlı uçurum yoluna çıxan üç nəfərdən yalnız ikisi geri döndü. İllər sonra qayalıqların ətəyindən tapılan kinolent bütün şəhərin susduğu o gecəni yenidən oyadır.',
+      'Qardaşı Muradın həyatını itirdiyi ağır avtomobil qəzasından sağ çıxan 19 yaşlı Cavid bütün günahı öz üzərinə götürür. İnsanlardan uzaqlaşıb boş tikililərdə yaşayan Cavid hər gecə Muradı görür — ta ki Nigar onun həyatına daxil olana qədər.',
     releaseYear: '2027',
     productionCompany: 'Şirvan · Azərbaycan',
     contactEmail: 'press@ucurumfilm.example',
@@ -51,169 +62,230 @@ export const filmConfig = {
 
   marqueeItems: [
     'UÇURUM',
-    'ORİJİNAL AZƏRBAYCAN FİLMİ',
-    'KƏNAN VƏLİYEVİN FİLMİ',
-    '35MM ANAMORFİK NÜMAYİŞ',
-    'QAYALIQ SAHİL · 2004 — 2027',
-    'PAYIZ PREMYERASI',
+    'PSİXOLOJİ DRAM',
+    'SSENARİST: KƏNAN VƏLİYEV',
+    '60+ DƏQİQƏ · 12 ƏSAS OBRAZ',
+    'QARDAŞIMI İTİRDİM, AMMA ONUNLA BİRLİKDƏ ÖZÜMÜ DƏ İTİRDİM',
+    'BƏZƏN İNSAN ÖZÜNÜ GÜNAHKAR HESAB EDƏRƏK ÖZÜNÜ UÇURUMA APARIR',
   ],
 
   story: {
     sectionLabel: '01 · FİLM HAQQINDA',
-    headline: '2004-cü ilin qışında uçurum yoluna çıxan üç nəfərdən yalnız ikisi geri qayıtdı.',
+    headline:
+      'Qardaşı Muradın həyatını itirdiyi qəzadan sonra 19 yaşlı Cavid real həyatla keçmişi arasındakı sərhədi itirir.',
     hookCopy:
-      'İndi isə sıldırım qayaların ətəyindən tapılan bir kinolent bütün şəhərin illərdir gizlətdiyi o gecəni yenidən üzə çıxarır.',
-    directorNoteTitle: 'Rejissorun Qeydi',
-    directorNote:
-      '«Uçurum» qorxunun deyil, illərlə susdurulmuş bir vicdanın hekayəsidir. Sıldırım sahil qayaları, qış dumanı və 35mm-lik ləng kadrlarla tamaşaçını insanın öz qaranlığı ilə üzləşdiyi o son addıma gətiririk.',
+      'Qəzanın sükanı arxasında özünün olduğunu düşünən Cavid özünü bağışlaya bilmir. Ətrafındakılar onu anlamayıb «dəli» adlandırdıqda Nigar onu yaralanmış bir insan kimi görür. Amma Cavid keçmişdən qurtulmağı öyrəndiyi gün həyat onu ən ağır sınağı ilə qarşılaşdırır.',
+    internalQuote: '“Qardaşımı itirdim, amma onunla birlikdə özümü də itirdim.”',
+    leadFrame: {
+      image: '/src/assets/images/ucurum_empty_building_still_1796138997666.jpg',
+      coordinate: 'SƏHNƏ 20 · BOŞ TİKİLİ — SƏHƏR',
+      title: 'Səndən Sonra',
+      whisper: '“Mən səni yox, özümü bağışlaya bilmirəm.”',
+    },
     specsSummary: [
-      { label: 'Janr', value: 'Sirr / Dram' },
-      { label: 'Müddət', value: '114 Dəqiqə' },
-      { label: 'Format', value: '35mm · 2.39:1' },
-      { label: 'Təqdimat', value: 'Payız 2027' },
+      { label: 'Janr', value: 'Psixoloji dram' },
+      { label: 'Müddət', value: '60+ Dəqiqə' },
+      { label: 'Əsas Obrazlar', value: '12 Obraz' },
+      { label: 'Ssenarist', value: 'Kənan Vəliyev' },
     ],
-    dossierTimeline: [
-      {
-        time: '14 Noyabr 2004 · 23:40',
-        title: 'Uçurum Yolu',
-        detail: 'Üç yaxın dost qış fırtınasında köhnə dağ-sahil aşırımına doğru yola çıxır.',
-      },
-      {
-        time: '15 Noyabr 2004 · 02:14',
-        title: 'Qırılan Səssizlik',
-        detail: 'Uçurumun kənarından yalnız iki nəfər geri qayıdır. Üçüncü sərnişinin izi dumanda itir.',
-      },
-      {
-        time: 'Qış 2026 · Tapılan Lent',
-        title: '35mm Kinolent',
-        detail: 'Qayalıqların dibindəki tərk edilmiş gözətçi daxmasından yanmamış 11 dəqiqəlik lent tapılır.',
-      },
-    ] satisfies DossierEvent[],
   },
 
-  mysteryFrames: [
-    {
-      id: 'kadr-1',
-      label: 'KADR I · UÇURUM',
-      coordinate: '40°28′N 50°19′E · 02:14',
-      title: 'Qayalıq Kənarı',
-      whisper: '“O gecə uçurumun kənarında kim dayandı?”',
-      image: '/src/assets/images/hero_son_ishiq_1795880497706.jpg',
-    },
-    {
-      id: 'kadr-2',
-      label: 'KADR II · İÇƏRİŞƏHƏR',
-      coordinate: '40°21′N 49°50′E · 04:08',
-      title: 'Bağlı Qapı',
-      whisper: '“2004-dən bəri bu həyətin sirri açılmayıb.”',
-      image: '/src/assets/images/trailer_poster_frame_1795880497781.jpg',
-    },
-    {
-      id: 'kadr-3',
-      label: 'KADR III · ÇƏKİLİŞ',
-      coordinate: 'ABŞERON · LENT #04',
-      title: 'Dumanın İçində',
-      whisper: '“Hər uçurumun dibində bir həqiqət yatır.”',
-      image: '/src/assets/images/bts_production_still_1795880500697.jpg',
-    },
-  ],
-
   media: {
-    heroImage: '/src/assets/images/hero_son_ishiq_1795880497706.jpg',
-    heroImageAlt: 'Uçurum kənarında qış dumanına baxan tənha siluet',
-    trailerPoster: '/src/assets/images/trailer_poster_frame_1795880497781.jpg',
-    trailerPosterAlt: 'İçərişəhərdə duman içində qalan qədim daş həyət',
+    heroImage: '/src/assets/images/ucurum_hero_night_road_1796138996601.jpg',
+    heroImageAlt:
+      'Gecə küçəsində dumanın içində yolun kənarında dayanan 19 yaşlı Cavid və uzaqda görünən maşın işıqları',
+    trailerPoster: '/src/assets/images/ucurum_trailer_crash_frame_1796138997210.jpg',
+    trailerPosterAlt: 'Yağışlı gecə döngəsində qırmızı əyləc işıqları və qaranlıqda itən avtomobil',
     trailerVideoUrl: '' as string,
-    trailerDurationLabel: '01:48',
+    trailerDurationLabel: '00:36',
     teaserChapters: [
       {
         timeStart: 0,
-        timeEnd: 7,
-        image: '/src/assets/images/hero_son_ishiq_1795880497706.jpg',
-        intertitle: 'Bakı · 2004',
-        subtitle: 'Üç nəfər getdi. İkisi qayıtdı.',
+        timeEnd: 6,
+        image: '/src/assets/images/ucurum_trailer_crash_frame_1796138997210.jpg',
+        sceneTag: 'SƏHNƏ 18 · DÖNGƏ',
+        intertitle: 'Əyləc Tutmur',
+        subtitle: 'Qəza gecəsi · Uçurumun başlanğıcı',
+        dialogue: 'Murad: “Cavid, yavaş sür, qabaqda döngə var!”',
       },
       {
-        timeStart: 7,
-        timeEnd: 14,
-        image: '/src/assets/images/trailer_poster_frame_1795880497781.jpg',
-        intertitle: 'Uçurum · 02:14',
-        subtitle: 'Bir addım hər şeyi dəyişdi.',
+        timeStart: 6,
+        timeEnd: 12,
+        image: '/src/assets/images/ucurum_cast_cavid_1796138997815.jpg',
+        sceneTag: 'SƏHNƏ 19 · QƏZADAN SONRA',
+        intertitle: 'Mən Günahkaram',
+        subtitle: 'Özünü bağışlaya bilməyən sükut',
+        dialogue: 'Cavid: “Səni mən öldürdüm, Murad… Məni bağışla!”',
       },
       {
-        timeStart: 14,
-        timeEnd: 21,
-        image: '/src/assets/images/bts_production_still_1795880500697.jpg',
-        intertitle: 'Sıldırım Sahil',
-        subtitle: 'Orijinal Azərbaycan filmi.',
+        timeStart: 12,
+        timeEnd: 18,
+        image: '/src/assets/images/ucurum_empty_building_still_1796138997666.jpg',
+        sceneTag: 'SƏHNƏ 23 · BOŞ TİKİLİ',
+        intertitle: 'Tənhalıq və Vicdan',
+        subtitle: 'Köhnə döşək, səssiz divarlar və xəyallar',
+        dialogue: 'Murad: “Mən sənin içindəyəm. Bəs nə vaxt yaşayacaqsan?”',
       },
       {
-        timeStart: 21,
-        timeEnd: 28,
-        image: '/src/assets/images/hero_son_ishiq_1795880497706.jpg',
+        timeStart: 18,
+        timeEnd: 24,
+        image: '/src/assets/images/ucurum_cast_nigar_1796139000092.jpg',
+        sceneTag: 'SƏHNƏ 30 · PARK',
+        intertitle: 'İndi Gül',
+        subtitle: 'Onu «dəli» kimi yox, insan kimi görən tək baxış',
+        dialogue: 'Nigar: “Keçdi, Cavid… Narahat olma, mən burdayam.”',
+      },
+      {
+        timeStart: 24,
+        timeEnd: 30,
+        image: '/src/assets/images/ucurum_cast_murad_1796138998942.jpg',
+        sceneTag: 'SƏHNƏ 32 · DÖNÜŞ NÖQTƏSİ',
+        intertitle: 'Gizli Həqiqət',
+        subtitle: 'Samirin etirafı hər şeyi dəyişir',
+        dialogue: 'Samir: “Maşının tormoz sistemi nasaz idi. Qəza sənin ucbatından olmadı!”',
+      },
+      {
+        timeStart: 30,
+        timeEnd: 36,
+        image: '/src/assets/images/ucurum_hero_night_road_1796138996601.jpg',
+        sceneTag: 'SƏHNƏ 42 · SON YOL',
         intertitle: 'UÇURUM',
-        subtitle: 'Payız 2027 · Tezliklə Kinoteatrlarda',
+        subtitle: 'Kənan Vəliyevin Psixoloji Dram Filmi',
+        dialogue: 'Murad: “Gəl yanıma, qardaş…”',
       },
-    ],
+    ] satisfies TeaserChapter[],
   },
 
   cast: [
     {
-      id: 'farhad',
-      name: 'Tural Məmmədov',
-      role: 'Fərhad',
-      characterName: 'Kino Arxivçisi',
-      image: '/src/assets/images/cast_lead_actor_1795880498888.jpg',
-      hookLine: '“İyirmi ildir o uçuruma tərəf baxmağa cəsarət etmir.”',
-      bio: '2004-cü ilin qışından sağ qayıdan iki nəfərdən biri. Şəhər kinoarxivində köhnə lentləri bərpa edərkən uçurumun dibində qalan həqiqətlə üz-üzə gəlir.',
-      keyScene: 'Arxiv otağı · Səhnə 18',
+      id: 'cavid',
+      name: 'Cavid',
+      role: 'Baş Rol',
+      ageLabel: '19 yaş',
+      characterName: 'Qəzadan sağ çıxan qardaş',
+      image: '/src/assets/images/ucurum_cast_cavid_1796138997815.jpg',
+      hookLine: '“Qardaşımı itirdim, amma onunla birlikdə özümü də itirdim.”',
+      bio: 'Filmin bütün hadisələrinin mərkəzində dayanır. Qardaşı Muradla keçirdiyi avtomobil qəzasından sağ çıxıb, amma günahı öz üzərinə götürərək insanlardan uzaqlaşıb boş tikililərdə yaşayır.',
+      keyScene: 'Səhnə 19 & 34 · Qəzadan Sonra',
     },
     {
-      id: 'leyla',
-      name: 'Nigar Həsənova',
-      role: 'Leyla',
-      characterName: 'Baş Qəhrəman',
-      image: '/src/assets/images/cast_lead_actress_1795880498592.jpg',
-      hookLine: '“O gecə uçurumun kənarında nə baş verdiyini bilən tək insan.”',
-      bio: 'Geri qayıtmayan üçüncü dostun bacısı. İyirmi illik sükutdan sonra İçərişəhərdəki bağlı həyətin sirrini açaraq Fərhadı yenidən qayalıqlara aparır.',
-      keyScene: 'Uçurum aşırımı · Səhnə 34',
+      id: 'murad',
+      name: 'Murad',
+      role: 'Vicdan və Keçmiş',
+      ageLabel: '21 yaş',
+      characterName: 'Cavidin ölmüş qardaşı',
+      image: '/src/assets/images/ucurum_cast_murad_1796138998942.jpg',
+      hookLine: '“Mən sənin içindəyəm. Bəs nə vaxt yaşayacaqsan?”',
+      bio: 'Cavid onu görür, tamaşaçı da Muradı görür; amma onun həqiqətən ruh olub-olmadığı dəqiq bilinmir. Murad Cavidin vicdanını, keçmişini və qardaşına olan sarsılmaz bağlılığını təmsil edir.',
+      keyScene: 'Səhnə 27 & 42 · Son Söhbət',
     },
     {
-      id: 'director',
+      id: 'nigar',
+      name: 'Nigar',
+      role: 'Həyat İşığı',
+      ageLabel: '18 yaş',
+      characterName: 'Cavidin həyatına daxil olan qız',
+      image: '/src/assets/images/ucurum_cast_nigar_1796139000092.jpg',
+      hookLine: '“Mən də onu insan kimi görməyə çalışıram.”',
+      bio: 'Cavidi başqaları kimi «dəli» adlandırmır, ona gülmür və onu dəyişdirməyə çalışmır. Sadəcə onu dinləyir və yenidən həyata bağlanmasına səbəb olur.',
+      keyScene: 'Səhnə 22 & 30 · Parkda Görüş',
+    },
+    {
+      id: 'kenan',
       name: 'Kənan Vəliyev',
-      role: 'Rejissor',
-      characterName: 'Ssenari və Quruluş',
+      role: 'Ssenarist və Quruluş',
+      ageLabel: 'Müəllif',
+      characterName: '«UÇURUM» filminin ssenaristi',
       image: '/src/assets/images/cast_director_portrait_1795880500040.jpg',
-      hookLine: '“Ən dərin uçurum iki insan arasındakı sükutdur.”',
-      bio: 'Müasir Azərbaycan müstəqil kinosunun nümayəndəsi. «Uçurum» rejissorun yaddaş, günah və vicdan mövzularını araşdıran üçüncü bədii filmidir.',
-      keyScene: 'Qış çəkilişləri',
+      hookLine: '“Bəzən insan özünü günahkar hesab edərək özünü uçuruma aparır.”',
+      bio: '42 səhnəlik «Uçurum» psixoloji dramının müəllifi. Ssenari günahkarlıq hissi, qardaşlıq bağı, cəmiyyətin damğalaması və insanın özünü bağışlaya bilməməsi üzərində qurulub.',
+      keyScene: 'Tam ssenari · 42 səhnə',
     },
   ] satisfies CastMember[],
 
+  ensembleCharacters: [
+    {
+      name: 'Leyla',
+      age: '18',
+      role: 'Nigarın ən yaxın rəfiqəsi',
+      description:
+        'Əvvəldən Cavidə qarşı mənfi münasibətdədir və Nigarı ondan uzaqlaşdırmağa çalışır. Sonradan Cavidin əziyyətini görüb fikrini dəyişir.',
+    },
+    {
+      name: 'Samir',
+      age: '21',
+      role: 'Keçmişin şahidi',
+      description:
+        'Cavid və Muradı qəzadan əvvəl tanıyan dostları. Qəza gecəsi tormozun nasaz olduğunu və Muradın bunu bildiyini açıqlayır.',
+    },
+    {
+      name: 'Rauf',
+      age: '20',
+      role: 'Təhrikedən',
+      description:
+        'Cavidlə məzələnən əsas şəxs. Onu qəsdən təhrik edir, «dəli» deyə çağırır və Nigara görə Cavidlə qarşıdurmaya girir.',
+    },
+    {
+      name: 'Elvin',
+      age: '20',
+      role: 'Peşman olan dost',
+      description:
+        'Əvvəl Raufun yanında olub gülür, amma zaman keçdikcə Cavidin vəziyyətindən narahat olur və etdiklərinə görə peşmanlıq çəkir.',
+    },
+    {
+      name: 'Kamal',
+      age: '40',
+      role: 'Məhəllənin mərhəməti',
+      description:
+        'Küçədə yaşayan Cavidə yemək və dəstək verən, onu «dəli» kimi yox, güclü biri kimi görən azsaylı insanlardan biridir.',
+    },
+    {
+      name: 'Gülay',
+      age: '20',
+      role: 'Muradın sevgilisi',
+      description:
+        'Oxumaq və arzularını gerçəkləşdirmək istəyən gənc qız. Ailəsinin məcburi evlilik qərarı Muradı qəza gecəsi tələsik yola çıxmağa vadar edir.',
+    },
+    {
+      name: 'Arif usta',
+      age: '55',
+      role: 'Yağdəyişmə sexinin ustası',
+      description:
+        'Qəzadan bir gün əvvəl maşının əyləc sisteminin zəiflədiyini görür və Murada xəbərdarlıq edir.',
+    },
+    {
+      name: 'Dayı',
+      age: '65',
+      role: 'Məhəllənin ağsaqqalı',
+      description:
+        'İki qardaşın uşaqlıqdan böyüməsinə şahid olan, Cavidin travmasını başa düşən yaşlı məhəllə sakini.',
+    },
+  ] satisfies EnsembleCharacter[],
+
   gallery: [
     {
-      id: 'bts-1',
-      title: 'Abşeron Qayalıqları · Gecə Çəkilişi',
-      caption: 'Sıldırım sahil dumanı içində ilk uçurum səhnələrinin lentə alınması.',
-      image: '/src/assets/images/bts_production_still_1795880500697.jpg',
-      technicalSpec: '35mm Kodak Vision3 500T · 40mm Anamorfik',
-      location: 'Şüvəlan · Bakı',
+      id: 'scene-42',
+      title: 'Səhnə 42 · “Səndən Sonra”',
+      caption: 'Gecə küçəsində dumanın içində Cavid yolun o biri başında Muradı görür.',
+      image: '/src/assets/images/ucurum_hero_night_road_1796138996601.jpg',
+      technicalSpec: 'XARİCİ · YOL — GECƏ · 35MM ANAMORFİK',
+      location: 'Şəhər Küçəsi',
     },
     {
-      id: 'bts-2',
-      title: 'İçərişəhər · Daş Tağlar',
-      caption: 'Keçmişin izlərini açan səhər saat 04:00 səhnəsi.',
-      image: '/src/assets/images/trailer_poster_frame_1795880497781.jpg',
-      technicalSpec: '35mm Kodak Vision3 250D · T1.8',
-      location: 'Qədim Şəhər · Bakı',
+      id: 'scene-18',
+      title: 'Səhnə 18 · “Qəza Döngəsi”',
+      caption: 'Yağışlı gecədə tutmayan əyləclər və iki qardaşın həyatını dəyişən son döngə.',
+      image: '/src/assets/images/ucurum_trailer_crash_frame_1796138997210.jpg',
+      technicalSpec: 'XARİCİ · DÖNGƏ — GECƏ · T1.8',
+      location: 'Gecə Yolu',
     },
     {
-      id: 'bts-3',
-      title: 'Uçurum Kənarı',
-      caption: 'Filmin açılış kadrının çəkildiyi son qış gecəsi.',
-      image: '/src/assets/images/hero_son_ishiq_1795880497706.jpg',
-      technicalSpec: '35mm Kodak Double-X · 65mm Geniş Kadr',
-      location: 'Xəzər Sahili',
+      id: 'scene-20',
+      title: 'Səhnə 20 · “Boş Tikili”',
+      caption: 'Köhnə döşək, cırıq çanta və Cavidin öz vicdanı ilə tək qaldığı səssiz sığınacaq.',
+      image: '/src/assets/images/ucurum_empty_building_still_1796138997666.jpg',
+      technicalSpec: 'DAXİLİ/XARİCİ · BOŞ TİKİLİ — SƏHƏR',
+      location: 'Tərk Edilmiş Bina',
     },
   ] satisfies GalleryEntry[],
 
@@ -221,13 +293,13 @@ export const filmConfig = {
     targetIsoDate: '2027-10-15T20:00:00+04:00',
     date: '15 Oktyabr 2027 (İlkin Tarix)',
     venue: 'Şirvan Şəhər Kinoteatrı (Şirvan Klub)',
-    ctaLabel: 'İLKIN BİLET REZERVASİYASI',
+    ctaLabel: 'İLKİN BİLET REZERVASİYASI',
     noticeTitle: 'Premyera Dəvətnaməsi və İlkin Rezervasiya',
     noticeBody:
-      '«UÇURUM» filminin qala gecəsi üçün yerinizi öncədən qeydiyyatdan keçirin. Satış açılan anda şəxsi dəvət kodunuz göndəriləcək.',
+      'Kənan Vəliyevin «UÇURUM» filminin qala gecəsi üçün yerinizi öncədən qeydiyyatdan keçirin. Satış açılan anda şəxsi dəvət kodunuz göndəriləcək.',
     ticketTiers: [
-      { id: 'qala', name: 'Qala Gecəsi', desc: 'Rejissor və aktyor heyəti ilə görüş + Sənədli buklet' },
-      { id: 'balcony', name: 'VIP Balkon', desc: 'Mərkəzi akustik zona + Xatirə 35mm kadr nişanı' },
+      { id: 'qala', name: 'Qala Gecəsi', desc: 'Ssenarist və heyətlə görüş + Ssenari bukleti' },
+      { id: 'balcony', name: 'VIP Balkon', desc: 'Mərkəzi akustik zona + Xatirə film nişanı' },
       { id: 'standard', name: 'Əsas Zal', desc: 'Premyera günü ilk nümayiş sessiyası' },
     ],
   },

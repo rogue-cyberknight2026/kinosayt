@@ -3,13 +3,13 @@ import { filmConfig } from '../config/filmConfig';
 import { CinemaImage } from './CinemaImage';
 
 export function FilmSynopsisSection() {
-  const leadFrame = filmConfig.mysteryFrames[0];
+  const { leadFrame } = filmConfig.story;
 
   return (
-    <section id="film" className="relative py-24 sm:py-36 bg-[#050506]">
+    <section id="film" className="relative py-24 sm:py-36 bg-[#050709]">
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-stretch">
-          {/* Left: Clean Editorial Story Hook (5 cols) */}
+          {/* Left: Screenplay Synopsis & Core Conflict (5 cols) */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -17,20 +17,27 @@ export function FilmSynopsisSection() {
             transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-5 flex flex-col justify-center space-y-6"
           >
-            <p className="text-[11px] tracking-[0.3em] uppercase text-[#C8A46B]">
+            <p className="text-[11px] tracking-[0.3em] uppercase text-[#D4A359]">
               {filmConfig.story.sectionLabel}
             </p>
 
-            <h2 className="font-display text-3xl sm:text-5xl font-normal leading-[1.1] text-[#F4EFE6] text-balance">
+            <h2 className="font-display text-3xl sm:text-5xl font-normal leading-[1.1] text-[#F2EFE9] text-balance">
               {filmConfig.story.headline}
             </h2>
 
-            <p className="text-base sm:text-lg leading-[1.8] text-[#A8A095]">
+            <p className="text-base sm:text-lg leading-[1.8] text-[#9CA8B3]">
               {filmConfig.story.hookCopy}
             </p>
+
+            <div className="pt-3">
+              <div aria-hidden="true" className="w-32 anamorphic-line h-px mb-5" />
+              <p className="font-display italic text-xl sm:text-2xl text-[#E8C282]/95">
+                {filmConfig.story.internalQuote}
+              </p>
+            </div>
           </motion.div>
 
-          {/* Right: Atmospheric Cinema Plate (7 cols) */}
+          {/* Right: Atmospheric Empty Building Still (7 cols) */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -38,32 +45,38 @@ export function FilmSynopsisSection() {
             transition={{ duration: 0.9, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-7 flex flex-col"
           >
-            <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0B0B0D] border border-white/10">
+            <div className="group relative aspect-[16/10] w-full overflow-hidden bg-[#090E13] border border-[#15516E]/40 shadow-[0_30px_80px_rgba(0,0,0,0.65)]">
               <CinemaImage
                 src={leadFrame.image}
                 alt={leadFrame.title}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-[1.035]"
               />
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-[#050506]/92 via-[#050506]/25 to-[#050506]/35"
+                className="absolute inset-0 bg-gradient-to-t from-[#050709]/92 via-[#050709]/22 to-[#050709]/38"
               />
 
-              <div className="absolute top-5 inset-x-6 sm:inset-x-8 flex items-center justify-between text-[10px] font-mono tracking-[0.22em] text-[#F4EFE6]/75">
+              <div className="absolute top-5 inset-x-6 sm:inset-x-8 flex items-center justify-between text-[10px] font-mono tracking-[0.22em] text-[#F2EFE9]/80">
                 <span>{leadFrame.coordinate}</span>
-                <span className="text-[#C8A46B]">{filmConfig.meta.title}</span>
+                <span className="text-[#D4A359]">{filmConfig.meta.title}</span>
               </div>
 
+              {/* Delicate 35mm Cinema Viewfinder Corner Ticks */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-4 border border-white/8"
-              />
+                className="pointer-events-none absolute inset-4"
+              >
+                <span className="absolute top-0 left-0 w-4 h-4 border-t border-l border-[#D4A359]/45" />
+                <span className="absolute top-0 right-0 w-4 h-4 border-t border-r border-[#D4A359]/45" />
+                <span className="absolute bottom-0 left-0 w-4 h-4 border-b border-l border-[#D4A359]/45" />
+                <span className="absolute bottom-0 right-0 w-4 h-4 border-b border-r border-[#D4A359]/45" />
+              </div>
 
               <div className="absolute inset-x-0 bottom-0 p-6 sm:p-10">
-                <p className="text-[10px] tracking-[0.26em] uppercase text-[#C8A46B] mb-2">
+                <p className="text-[10px] tracking-[0.26em] uppercase text-[#D4A359] mb-2">
                   {leadFrame.title}
                 </p>
-                <p className="font-display italic text-2xl sm:text-3xl text-[#F4EFE6]">
+                <p className="font-display italic text-2xl sm:text-3xl text-[#F2EFE9]">
                   {leadFrame.whisper}
                 </p>
               </div>
@@ -71,7 +84,7 @@ export function FilmSynopsisSection() {
           </motion.div>
         </div>
 
-        {/* Full-Width 4-Column Architectural Specs Strip */}
+        {/* Full-Width 4-Column Architectural Specs Strip from Screenplay Page 2 */}
         <motion.dl
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -80,11 +93,14 @@ export function FilmSynopsisSection() {
           className="mt-16 pt-10 border-t border-white/10 grid grid-cols-2 md:grid-cols-4 gap-8"
         >
           {filmConfig.story.specsSummary.map((item) => (
-            <div key={item.label}>
-              <dt className="text-[10px] tracking-[0.24em] uppercase text-[#A8A095]">
+            <div
+              key={item.label}
+              className="group relative pt-1 md:border-r md:last:border-r-0 border-white/6 md:pr-6"
+            >
+              <dt className="text-[10px] tracking-[0.24em] uppercase text-[#9CA8B3] group-hover:text-[#D4A359] transition-colors">
                 {item.label}
               </dt>
-              <dd className="mt-2 font-display text-2xl sm:text-3xl text-[#F4EFE6] tabular-nums">
+              <dd className="mt-2 font-display text-2xl sm:text-3xl text-[#F2EFE9] tabular-nums">
                 {item.value}
               </dd>
             </div>

@@ -19,7 +19,7 @@ function createVelvetMaterialMaps() {
   colorCanvas.width = size;
   colorCanvas.height = size;
   const cCtx = colorCanvas.getContext('2d')!;
-  cCtx.fillStyle = '#470712';
+  cCtx.fillStyle = '#0D384D';
   cCtx.fillRect(0, 0, size, size);
 
   const normalCanvas = document.createElement('canvas');
@@ -44,9 +44,9 @@ function createVelvetMaterialMaps() {
       const noise = hash - Math.floor(hash);
       const rib = Math.sin(x * 0.45) * 0.5 + 0.5;
 
-      cData.data[idx] = Math.min(255, 68 + rib * 18 + noise * 12);
-      cData.data[idx + 1] = Math.min(255, 7 + rib * 3 + noise * 3);
-      cData.data[idx + 2] = Math.min(255, 18 + rib * 5 + noise * 5);
+      cData.data[idx] = Math.min(255, 11 + rib * 8 + noise * 6);
+      cData.data[idx + 1] = Math.min(255, 48 + rib * 16 + noise * 10);
+      cData.data[idx + 2] = Math.min(255, 68 + rib * 22 + noise * 12);
       cData.data[idx + 3] = 255;
 
       // Normal map micro-pile perturbations
@@ -226,30 +226,30 @@ export function TheatreCurtainIntro({ isOpen, onComplete }: TheatreCurtainIntroP
     roughnessMap.anisotropy = maxAniso;
 
     const velvetMaterial = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(0x520915),
+      color: new THREE.Color(0x0d364a),
       map: colorMap,
       normalMap,
       normalScale: new THREE.Vector2(0.75, 0.75),
       roughnessMap,
       roughness: 0.76,
-      metalness: 0.03,
+      metalness: 0.04,
       sheen: 1.0,
       sheenRoughness: 0.38,
-      sheenColor: new THREE.Color(0xd64f5e),
+      sheenColor: new THREE.Color(0x2d7da1),
       side: THREE.DoubleSide,
     });
 
     const pelmetMaterial = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(0x3e0610),
+      color: new THREE.Color(0x092433),
       map: colorMap,
       normalMap,
       normalScale: new THREE.Vector2(0.65, 0.65),
       roughnessMap,
       roughness: 0.8,
-      metalness: 0.04,
+      metalness: 0.05,
       sheen: 0.95,
       sheenRoughness: 0.44,
-      sheenColor: new THREE.Color(0xc8a46b),
+      sheenColor: new THREE.Color(0xd4a359),
       side: THREE.DoubleSide,
     });
 

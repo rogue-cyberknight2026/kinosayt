@@ -227,10 +227,19 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
             <span aria-hidden="true" className="text-white/25">
               ·
             </span>
-            <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-[#F2EFE9]/90">
-              <Star className="w-3 h-3 text-[#D4A359] fill-[#D4A359]" aria-hidden="true" />
+            <a
+              href={filmConfig.meta.imdbUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`IMDb ${filmConfig.meta.imdbRating} səhifəsini aç`}
+              className="group inline-flex items-center gap-1.5 font-mono tabular-nums text-[#F2EFE9]/90 hover:text-[#E8C282] underline decoration-[#D4A359]/40 hover:decoration-[#E8C282] underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A359]"
+            >
+              <Star
+                className="w-3 h-3 text-[#D4A359] fill-[#D4A359] transition-transform duration-200 group-hover:scale-110"
+                aria-hidden="true"
+              />
               <span>IMDb {filmConfig.meta.imdbRating}</span>
-            </span>
+            </a>
 
             <span aria-hidden="true" className="text-white/25">
               ·

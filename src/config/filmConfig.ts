@@ -49,6 +49,7 @@ export const filmConfig = {
       'Bəzən insan birini itirdikdən sonra onun yoxluğuna deyil, özünü bağışlaya bilməməsinə məğlub olur.',
     directorCredit: 'Kənan Vəliyevin filmi',
     imdbRating: '8.4',
+    imdbUrl: 'https://www.imdb.com/title/tt4034228/',
     ageRating: '16+',
     runtimeShort: '60+ dəq',
     genres: ['Psixoloji dram'],

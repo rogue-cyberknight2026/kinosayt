@@ -234,12 +234,34 @@
         "checkedInBy"
       ]
     },
-    "StaffMember": {
-      "title": "StaffMember",
-      "description": "Authorized admin or door gatekeeper account keyed by normalized email.",
+    "AuthBootstrap": {
+      "title": "AuthBootstrap",
+      "description": "One-time lock recording the claimed initial Admin UID so self-registration cannot be repeated.",
       "type": "object",
       "properties": {
-        "email": {
+        "adminUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["adminUid", "claimedAt"]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Authorized admin or door gatekeeper account keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "accessCode": {
           "type": "string",
           "maxLength": 100
         },
@@ -256,13 +278,13 @@
           "format": "date-time"
         }
       },
-      "required": ["email", "displayName", "role", "createdAt"]
+      "required": ["uid", "accessCode", "displayName", "role", "createdAt"]
     }
   },
   "firestore": {
     "/settings/{settingId}": {
       "schema": { "$ref": "#/entities/BookingSettings" },
-      "description": "Public booking configuration (WhatsApp contact number, hold window)."
+      "description": "Public booking configuration and one-time AuthBootstrap claim document."
     },
     "/seatAvailability/{lockId}": {
       "schema": { "$ref": "#/entities/SeatLock" },
@@ -282,7 +304,7 @@
     },
     "/staff/{staffKey}": {
       "schema": { "$ref": "#/entities/StaffMember" },
-      "description": "RBAC roster for Admins and Door Gatekeepers."
+      "description": "RBAC roster for Admins and Door Gatekeepers keyed by UID."
     }
   }
 }

@@ -1,20 +1,29 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
+  ArrowLeft,
   Camera,
   CameraOff,
   CheckCircle2,
   Clock,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  KeyRound,
   LogIn,
   LogOut,
   QrCode,
   Search,
   ShieldAlert,
   Upload,
-  X,
 } from 'lucide-react';
-import { auth, googleProvider, signInWithPopup, signOut } from '../lib/firebase';
+import {
+  auth,
+  getAuthErrorMessage,
+  signInWithCodeAndPassword,
+  signOut,
+} from '../lib/firebase';
 import {
   DigitalTicketDoc,
   formatAzeTimestamp,
@@ -27,12 +36,34 @@ import {
 interface GateScannerModalProps {
   isOpen: boolean;
   onClose: () => void;
+  standalone?: boolean;
 }
 
-export function GateScannerModal({ isOpen, onClose }: GateScannerModalProps) {
+interface BarcodeDetectorLike {
+  detect: (source: ImageBitmapSource) => Promise<Array<{ rawValue?: string }>>;
+}
+
+declare global {
+  interface Window {
+    BarcodeDetector?: new (opts?: { formats?: string[] }) => BarcodeDetectorLike;
+  }
+}
+
+export function GateScannerModal({
+  isOpen,
+  onClose,
+  standalone = true,
+}: GateScannerModalProps) {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [role, setRole] = useState<'admin' | 'gate' | null>(null);
+  const [staffDisplayName, setStaffDisplayName] = useState('');
   const [authLoading, setAuthLoading] = useState(true);
+
+  const [loginCode, setLoginCode] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [loginError, setLoginError] = useState('');
 
   const [manualInput, setManualInput] = useState('');
   const [scanningBusy, setScanningBusy] = useState(false);
@@ -41,6 +72,7 @@ export function GateScannerModal({ isOpen, onClose }: GateScannerModalProps) {
 
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState('');
+  const [isEmbeddedIframe, setIsEmbeddedIframe] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -50,13 +82,23 @@ export function GateScannerModal({ isOpen, onClose }: GateScannerModalProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    try {
+      setIsEmbeddedIframe(window.self !== window.top);
+    } catch {
+      setIsEmbeddedIframe(true);
+    }
+  }, []);
+
+  useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (u) => {
       setUser(u);
-      if (u && u.emailVerified) {
-        const resolved = await resolveUserRole(u.email);
-        setRole(resolved);
+      if (u) {
+        const resolved = await resolveUserRole(u);
+        setRole(resolved.role);
+        setStaffDisplayName(resolved.displayName || resolved.accessCode || 'Nəzarətçi');
       } else {
         setRole(null);
+        setStaffDisplayName('');
       }
       setAuthLoading(false);
     });
@@ -75,6 +117,9 @@ export function GateScannerModal({ isOpen, onClose }: GateScannerModalProps) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
     setCameraActive(false);
   }, []);
 
@@ -86,21 +131,12 @@ export function GateScannerModal({ isOpen, onClose }: GateScannerModalProps) {
     return () => stopCamera();
   }, [isOpen, stopCamera]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
-
   const handleVerifyPayload = useCallback(
     async (raw: string) => {
       if (!raw.trim() || scanningBusy) return;
       setScanningBusy(true);
       try {
-        const staffName = user?.displayName || user?.email?.split('@')[0] || 'Nəzarətçi';
+        const staffName = staffDisplayName || 'Nəzarətçi';
         const res = await verifyAndCheckInTicket(raw, staffName);
         setScanResult(res);
       } catch (err) {
@@ -114,104 +150,231 @@ export function GateScannerModal({ isOpen, onClose }: GateScannerModalProps) {
         setScanningBusy(false);
       }
     },
-    [scanningBusy, user]
+    [scanningBusy, staffDisplayName]
   );
 
   const startCamera = async () => {
     setCameraError('');
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setCameraError('Bu brauzerdə kamera dəstəyi yoxdur. Aşağıdan QR şəkil yükləyin və ya kodu əllə daxil edin.');
+      setCameraError(
+        'Bu brauzer mühitində kamera API-si mövcud deyil. Saytı birbaşa brauzerdə açın və ya şəkildən oxudun.'
+      );
       return;
     }
+
+    let stream: MediaStream | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' } },
-      });
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false,
+        });
+      } catch (primaryErr) {
+        const errName = primaryErr instanceof Error ? primaryErr.name : '';
+        if (
+          errName === 'OverconstrainedError' ||
+          errName === 'ConstraintNotSatisfiedError' ||
+          errName === 'NotFoundError'
+        ) {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false,
+          });
+        } else {
+          throw primaryErr;
+        }
+      }
+
       streamRef.current = stream;
       setCameraActive(true);
-      window.setTimeout(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          void videoRef.current.play();
+    } catch (err) {
+      const errName = err instanceof Error ? err.name : '';
+      if (errName === 'NotAllowedError' || errName === 'SecurityError') {
+        if (isEmbeddedIframe) {
+          setCameraError(
+            'Önizləmə pəncərəsi (iframe) daxilində brauzer kamera icazəsi pəncərəsini açmağa icazə vermir. Kameranı aktiv etmək üçün sağdakı "Yeni Tabda Aç" düyməsi ilə /nezaret səhifəsini birbaşa açın.'
+          );
+        } else {
+          setCameraError(
+            'Kameraya icazə verilmədi. Brauzerin ünvan sətrindəki kamera/kilid işarəsindən icazəni aktiv edin və yenidən yoxlayın.'
+          );
         }
-      }, 60);
-    } catch {
-      setCameraError('Kameraya icazə verilmədi və ya kamera tapılmadı. QR şəkli yükləyin və ya kodu əllə yoxlayın.');
+      } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
+        setCameraError(
+          'Cihazda kamera tapılmadı. Telefonunuzdan /nezaret səhifəsini açın və ya aşağıdan QR şəkli yükləyin.'
+        );
+      } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
+        setCameraError(
+          'Kamera başqa proqram tərəfindən istifadə olunur. Digər proqramları bağlayıb yenidən cəhd edin.'
+        );
+      } else {
+        setCameraError('Kamera işə salına bilmədi. QR şəkli yükləyin və ya kodu əllə daxil edin.');
+      }
     }
   };
 
+  // Attach MediaStream cleanly once <video> mounts and run QR scanning loop
   useEffect(() => {
     if (!cameraActive) return;
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream) return;
 
-    const scanFrame = () => {
-      const video = videoRef.current;
-      const canvas = canvasRef.current;
-      if (video && canvas && video.readyState === video.HAVE_ENOUGH_DATA) {
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        if (ctx) {
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
-          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const decoded = jsQR(imageData.data, imageData.width, imageData.height, {
-            inversionAttempts: 'dontInvert',
-          });
-          if (decoded && decoded.data) {
-            const now = Date.now();
-            if (
-              decoded.data !== lastDecodedRef.current.payload ||
-              now - lastDecodedRef.current.at > 3000
-            ) {
-              lastDecodedRef.current = { payload: decoded.data, at: now };
-              void handleVerifyPayload(decoded.data);
-            }
-          }
-        }
+    video.srcObject = stream;
+    const tryPlay = () => {
+      void video.play().catch(() => {});
+    };
+    video.addEventListener('loadedmetadata', tryPlay);
+    tryPlay();
+
+    const detector =
+      typeof window.BarcodeDetector === 'function'
+        ? new window.BarcodeDetector({ formats: ['qr_code'] })
+        : null;
+
+    let cancelled = false;
+    let busyFrame = false;
+
+    const triggerDecoded = (value: string) => {
+      const now = Date.now();
+      if (
+        value !== lastDecodedRef.current.payload ||
+        now - lastDecodedRef.current.at > 3000
+      ) {
+        lastDecodedRef.current = { payload: value, at: now };
+        void handleVerifyPayload(value);
       }
-      rafRef.current = requestAnimationFrame(scanFrame);
     };
 
-    rafRef.current = requestAnimationFrame(scanFrame);
-    return () => cancelAnimationFrame(rafRef.current);
+    const scanFrame = async () => {
+      if (cancelled) return;
+      const v = videoRef.current;
+      const canvas = canvasRef.current;
+
+      if (v && canvas && v.readyState >= v.HAVE_CURRENT_DATA && v.videoWidth > 0 && !busyFrame) {
+        busyFrame = true;
+        try {
+          if (detector) {
+            try {
+              const found = await detector.detect(v);
+              if (found.length > 0 && found[0].rawValue) {
+                triggerDecoded(found[0].rawValue);
+              }
+            } catch {
+              // fallback to jsQR below
+            }
+          }
+
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (ctx) {
+            canvas.width = v.videoWidth;
+            canvas.height = v.videoHeight;
+            ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const decoded = jsQR(imageData.data, imageData.width, imageData.height, {
+              inversionAttempts: 'attemptBoth',
+            });
+            if (decoded && decoded.data) {
+              triggerDecoded(decoded.data);
+            }
+          }
+        } finally {
+          busyFrame = false;
+        }
+      }
+      if (!cancelled) {
+        rafRef.current = requestAnimationFrame(() => {
+          void scanFrame();
+        });
+      }
+    };
+
+    rafRef.current = requestAnimationFrame(() => {
+      void scanFrame();
+    });
+
+    return () => {
+      cancelled = true;
+      video.removeEventListener('loadedmetadata', tryPlay);
+      cancelAnimationFrame(rafRef.current);
+    };
   }, [cameraActive, handleVerifyPayload]);
+
+  const decodeQrFromFile = useCallback(
+    (file: File) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+          ctx.drawImage(img, 0, 0);
+          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const decoded = jsQR(imageData.data, imageData.width, imageData.height, {
+            inversionAttempts: 'attemptBoth',
+          });
+          if (decoded && decoded.data) {
+            void handleVerifyPayload(decoded.data);
+          } else {
+            setScanResult({
+              verdict: 'invalid',
+              title: 'QR KOD OXUNMADI',
+              message: 'Seçilən şəkildə etibarlı QR kod aşkar edilmədi.',
+              ticket: null,
+            });
+          }
+        };
+        if (typeof reader.result === 'string') img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    },
+    [handleVerifyPayload]
+  );
 
   const handleUploadQrImage = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        ctx.drawImage(img, 0, 0);
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const decoded = jsQR(imageData.data, imageData.width, imageData.height);
-        if (decoded && decoded.data) {
-          void handleVerifyPayload(decoded.data);
-        } else {
-          setScanResult({
-            verdict: 'invalid',
-            title: 'QR KOD OXUNMADI',
-            message: 'Seçilən şəkildə etibarlı QR kod aşkar edilmədi.',
-            ticket: null,
-          });
-        }
-      };
-      if (typeof reader.result === 'string') img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
+    if (file) decodeQrFromFile(file);
     e.target.value = '';
   };
 
-  const handleLogin = async () => {
+  // Support Ctrl+V image paste of QR screenshots
+  useEffect(() => {
+    if (!isOpen || (role !== 'admin' && role !== 'gate')) return;
+    const onPaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            decodeQrFromFile(file);
+            break;
+          }
+        }
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [isOpen, role, decodeQrFromFile]);
+
+  const handleLogin = async (e: FormEvent) => {
+    e.preventDefault();
+    if (loginBusy) return;
+    setLoginBusy(true);
+    setLoginError('');
     try {
-      await signInWithPopup(auth, googleProvider);
+      const cred = await signInWithCodeAndPassword(loginCode, loginPassword);
+      const resolved = await resolveUserRole(cred.user);
+      setRole(resolved.role);
+      setStaffDisplayName(resolved.displayName || resolved.accessCode || 'Nəzarətçi');
+      setLoginPassword('');
     } catch (err) {
-      console.error('Gate login error:', err);
+      setLoginError(getAuthErrorMessage(err));
+    } finally {
+      setLoginBusy(false);
     }
   };
 
@@ -223,10 +386,11 @@ export function GateScannerModal({ isOpen, onClose }: GateScannerModalProps) {
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Nəzarət-Buraxılış Qapı Skaneri"
-      className="fixed inset-0 z-50 bg-[#040608]/95 backdrop-blur-md overflow-y-auto p-4 sm:p-8"
+      className={
+        standalone
+          ? 'min-h-screen bg-[#050709] text-[#F2EFE9] p-4 sm:p-8'
+          : 'fixed inset-0 z-50 bg-[#040608]/95 backdrop-blur-md overflow-y-auto p-4 sm:p-8'
+      }
     >
       <div className="max-w-5xl mx-auto bg-[#090E13] border border-[#15516E]/60 p-6 sm:p-9 space-y-8">
         {/* Top Bar */}
@@ -235,12 +399,10 @@ export function GateScannerModal({ isOpen, onClose }: GateScannerModalProps) {
             <p className="font-mono text-[10px] tracking-[0.26em] uppercase text-[#D4A359]">
               UÇURUM · NƏZARƏT-BURAXILIŞ SİSTEMİ
             </p>
-            <h2 className="mt-1 font-display text-3xl text-[#F2EFE9]">
-              Qapı QR Bilet Yoxlanışı
-            </h2>
+            <h1 className="mt-1 font-display text-3xl text-[#F2EFE9]">Qapı QR Bilet Yoxlanışı</h1>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             {user && (
               <button
                 type="button"
@@ -248,45 +410,114 @@ export function GateScannerModal({ isOpen, onClose }: GateScannerModalProps) {
                 className="min-h-[40px] px-4 inline-flex items-center gap-2 border border-white/15 hover:border-[#D4A359] text-xs text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Çıxış</span>
+                <span>Çıxış {staffDisplayName ? `(${staffDisplayName})` : ''}</span>
               </button>
             )}
             <button
               type="button"
               onClick={onClose}
-              aria-label="Bağla"
-              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center border border-white/15 text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
+              className="min-h-[40px] px-4 inline-flex items-center gap-2 border border-white/15 text-xs text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Sayta Qayıt</span>
             </button>
           </div>
         </div>
 
-        {/* Auth Gate */}
+        {/* Auth Gate: Code + Password */}
         {authLoading ? (
           <p className="text-sm text-[#9CA8B3] py-12 text-center">Yoxlanılır...</p>
         ) : !user ? (
-          <div className="py-12 text-center space-y-5 max-w-md mx-auto">
-            <QrCode className="w-10 h-10 text-[#D4A359] mx-auto" aria-hidden="true" />
-            <h3 className="font-display text-2xl text-[#F2EFE9]">Nəzarətçi Girişi Tələb Olunur</h3>
-            <p className="text-sm text-[#9CA8B3]">
-              Qapıda QR kodlu biletləri skan etmək üçün səlahiyyətli Google hesabınızla daxil olun.
-            </p>
-            <button
-              type="button"
-              onClick={() => void handleLogin()}
-              className="min-h-[46px] px-7 inline-flex items-center gap-2.5 bg-[#15516E] hover:bg-[#1C6A8F] text-[#F2EFE9] text-xs tracking-[0.2em] uppercase cursor-pointer"
+          <div className="py-8 max-w-md mx-auto space-y-6">
+            <div className="text-center space-y-2">
+              <KeyRound className="w-10 h-10 text-[#D4A359] mx-auto" aria-hidden="true" />
+              <h2 className="font-display text-2xl text-[#F2EFE9]">Nəzarətçi Girişi</h2>
+              <p className="text-xs sm:text-sm text-[#9CA8B3]">
+                Qapıda QR kodlu biletləri skan etmək üçün admin tərəfindən verilən giriş kodunuzu
+                və parolunuzu daxil edin.
+              </p>
+            </div>
+
+            <form
+              onSubmit={(e) => void handleLogin(e)}
+              className="bg-[#050709] border border-white/12 p-6 space-y-4"
             >
-              <LogIn className="w-4 h-4" aria-hidden="true" />
-              <span>Google ilə Daxil Ol</span>
-            </button>
+              <div>
+                <label
+                  htmlFor="gate-login-code"
+                  className="block text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3] mb-1.5"
+                >
+                  Giriş Kodu
+                </label>
+                <input
+                  id="gate-login-code"
+                  type="text"
+                  required
+                  autoComplete="username"
+                  value={loginCode}
+                  onChange={(e) => setLoginCode(e.target.value)}
+                  placeholder="Məs: nezaret1"
+                  className="w-full min-h-[44px] px-3.5 bg-[#090E13] border border-white/15 focus:border-[#15516E] font-mono text-sm text-[#F2EFE9] outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="gate-login-password"
+                  className="block text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3] mb-1.5"
+                >
+                  Parol
+                </label>
+                <div className="relative">
+                  <input
+                    id="gate-login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    autoComplete="current-password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full min-h-[44px] pl-3.5 pr-11 bg-[#090E13] border border-white/15 focus:border-[#15516E] text-sm text-[#F2EFE9] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Parolu gizlət' : 'Parolu göstər'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="w-4 h-4" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {loginError && (
+                <p className="text-xs text-[#FCA5A5] leading-relaxed bg-[#230B0E] border border-[#DC2626]/40 p-3">
+                  {loginError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={loginBusy}
+                className="w-full min-h-[46px] px-7 inline-flex items-center justify-center gap-2.5 bg-[#15516E] hover:bg-[#1C6A8F] disabled:opacity-60 text-[#F2EFE9] text-xs tracking-[0.2em] uppercase cursor-pointer"
+              >
+                <LogIn className="w-4 h-4" aria-hidden="true" />
+                <span>{loginBusy ? 'Yoxlanılır...' : 'Daxil Ol'}</span>
+              </button>
+            </form>
           </div>
         ) : role !== 'admin' && role !== 'gate' ? (
           <div className="py-12 text-center space-y-4 max-w-md mx-auto">
             <ShieldAlert className="w-10 h-10 text-[#DC2626] mx-auto" aria-hidden="true" />
-            <h3 className="font-display text-2xl text-[#F2EFE9]">İcazə Məhduddur</h3>
+            <h2 className="font-display text-2xl text-[#F2EFE9]">İcazə Məhduddur</h2>
             <p className="text-sm text-[#9CA8B3]">
-              «{user.email}» hesabı nəzarətçi və ya admin siyahısında deyil. Admin panelindən bu hesaba «Nəzarətçi» icazəsi verin.
+              Bu hesab nəzarətçi və ya admin siyahısında deyil. Admin panelindən bu hesaba
+              «Nəzarətçi» icazəsi verilməlidir.
             </p>
           </div>
         ) : (
@@ -324,11 +555,11 @@ export function GateScannerModal({ isOpen, onClose }: GateScannerModalProps) {
               {/* Camera + Manual Box */}
               <div className="lg:col-span-6 space-y-5">
                 <div className="bg-[#050709] border border-white/12 p-5 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5">
                     <p className="text-xs tracking-[0.2em] uppercase text-[#D4A359]">
                       Kamera Skaneri
                     </p>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {!cameraActive ? (
                         <button
                           type="button"
@@ -371,6 +602,7 @@ export function GateScannerModal({ isOpen, onClose }: GateScannerModalProps) {
                     <div className="relative aspect-[4/3] bg-black overflow-hidden border border-[#15516E]">
                       <video
                         ref={videoRef}
+                        autoPlay
                         muted
                         playsInline
                         className="w-full h-full object-cover"
@@ -382,10 +614,26 @@ export function GateScannerModal({ isOpen, onClose }: GateScannerModalProps) {
                       />
                     </div>
                   ) : (
-                    <div className="aspect-[16/9] bg-[#070B0E] border border-dashed border-white/12 flex flex-col items-center justify-center p-6 text-center text-xs text-[#9CA8B3]">
-                      <QrCode className="w-9 h-9 text-[#15516E] mb-3" aria-hidden="true" />
-                      <p>Qapıda bileti yoxlamaq üçün kameranı açın və ya QR şəkli yükləyin.</p>
-                      {cameraError && <p className="mt-2 text-[#E07A85]">{cameraError}</p>}
+                    <div className="min-h-[210px] bg-[#070B0E] border border-dashed border-white/12 flex flex-col items-center justify-center p-6 text-center text-xs text-[#9CA8B3] space-y-3">
+                      <QrCode className="w-9 h-9 text-[#15516E]" aria-hidden="true" />
+                      <p>
+                        Qapıda bileti yoxlamaq üçün kameranı açın, QR şəkli yükləyin və ya ekran
+                        şəklini yapışdırın (Ctrl+V).
+                      </p>
+                      {cameraError && (
+                        <div className="bg-[#230B0E] border border-[#DC2626]/40 p-3.5 space-y-2.5 text-left w-full">
+                          <p className="text-[#FCA5A5] leading-relaxed">{cameraError}</p>
+                          <a
+                            href="/nezaret"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#15516E] hover:bg-[#1C6A8F] text-[#F2EFE9] text-[11px] uppercase tracking-[0.14em]"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Yeni Tabda Aç (Kamera Üçün)</span>
+                          </a>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -433,7 +681,8 @@ export function GateScannerModal({ isOpen, onClose }: GateScannerModalProps) {
                       YOXLAMA NƏTİCƏSİ
                     </p>
                     <p className="text-sm text-[#9CA8B3]">
-                      QR kod oxunduqdan dərhal sonra biletin həqiqiliyi, qonağın yerləri və əvvəl istifadə edilib-edilmədiyi burada göstəriləcək.
+                      QR kod oxunduqdan dərhal sonra biletin həqiqiliyi, qonağın yerləri və əvvəl
+                      istifadə edilib-edilmədiyi burada göstəriləcək.
                     </p>
                   </div>
                 ) : scanResult.verdict === 'approved_entry' ? (

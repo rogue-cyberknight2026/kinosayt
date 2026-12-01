@@ -15,13 +15,15 @@ import {
   writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
+import { type User } from 'firebase/auth';
 import { filmConfig } from '../config/filmConfig';
 import {
+  createStaffAuthAccount,
   db,
   handleFirestoreError,
   INITIAL_ADMIN_EMAIL,
-  normalizeStaffKey,
   OperationType,
+  registerPrimaryAuthUser,
 } from './firebase';
 
 export interface SeatLockDoc {
@@ -74,7 +76,8 @@ export interface DigitalTicketDoc {
 }
 
 export interface StaffMemberDoc {
-  email: string;
+  uid: string;
+  accessCode: string;
   displayName: string;
   role: 'admin' | 'gate';
   createdAt: Timestamp;
@@ -664,21 +667,85 @@ export async function verifyAndCheckInTicket(
   };
 }
 
-export async function resolveUserRole(email: string | null | undefined): Promise<'admin' | 'gate' | null> {
-  if (!email) return null;
-  const lower = email.trim().toLowerCase();
-  if (lower === INITIAL_ADMIN_EMAIL.toLowerCase()) return 'admin';
-  const key = normalizeStaffKey(lower);
+export async function isAdminBootstrapClaimed(): Promise<boolean> {
   try {
-    const snap = await getDoc(doc(db, 'staff', key));
+    const snap = await getDocFromServer(doc(db, 'settings', 'authBootstrap'));
+    return snap.exists();
+  } catch {
+    return true;
+  }
+}
+
+export async function claimInitialAdminAccount(params: {
+  accessCode: string;
+  displayName: string;
+  password: string;
+}): Promise<void> {
+  const cleanName = params.displayName.trim().slice(0, 80);
+  if (cleanName.length < 2) {
+    throw new Error('Zəhmət olmasa ad və soyadınızı daxil edin.');
+  }
+
+  const alreadyClaimed = await isAdminBootstrapClaimed();
+  if (alreadyClaimed) {
+    throw new Error('İlkin admin hesabı artıq yaradılıb. Mövcud kod və parolunuzla daxil olun.');
+  }
+
+  const { credential, accessCode } = await registerPrimaryAuthUser(
+    params.accessCode,
+    params.password
+  );
+  const uid = credential.user.uid;
+
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'staff', uid), {
+    uid,
+    accessCode,
+    displayName: cleanName,
+    role: 'admin',
+    createdAt: serverTimestamp(),
+  });
+  batch.set(doc(db, 'settings', 'authBootstrap'), {
+    adminUid: uid,
+    claimedAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `staff/${uid}`);
+  }
+}
+
+export async function resolveUserRole(
+  user: User | null
+): Promise<{ role: 'admin' | 'gate' | null; displayName: string; accessCode: string }> {
+  if (!user) return { role: null, displayName: '', accessCode: '' };
+  if (
+    user.email &&
+    user.emailVerified &&
+    user.email.trim().toLowerCase() === INITIAL_ADMIN_EMAIL.toLowerCase()
+  ) {
+    return {
+      role: 'admin',
+      displayName: user.displayName || 'Baş Admin',
+      accessCode: user.email,
+    };
+  }
+  try {
+    const snap = await getDocFromServer(doc(db, 'staff', user.uid));
     if (snap.exists()) {
       const data = snap.data() as StaffMemberDoc;
-      return data.role;
+      return {
+        role: data.role,
+        displayName: data.displayName,
+        accessCode: data.accessCode,
+      };
     }
   } catch {
-    return null;
+    return { role: null, displayName: '', accessCode: '' };
   }
-  return null;
+  return { role: null, displayName: '', accessCode: '' };
 }
 
 export function subscribeStaffRoster(onData: (staff: StaffMemberDoc[]) => void): Unsubscribe {
@@ -696,26 +763,25 @@ export function subscribeStaffRoster(onData: (staff: StaffMemberDoc[]) => void):
   );
 }
 
-export async function addOrUpdateStaffMember(
-  email: string,
-  displayName: string,
-  role: 'admin' | 'gate'
-): Promise<void> {
-  const cleanEmail = email.trim().toLowerCase().slice(0, 100);
-  const cleanName = displayName.trim().slice(0, 80);
-  if (!cleanEmail.includes('@') || cleanEmail.length < 5) {
-    throw new Error('Düzgün Google e-poçt ünvanı daxil edin.');
-  }
-  if (cleanName.length < 1) {
+export async function createStaffWithCredentials(params: {
+  accessCode: string;
+  displayName: string;
+  password: string;
+  role: 'admin' | 'gate';
+}): Promise<void> {
+  const cleanName = params.displayName.trim().slice(0, 80);
+  if (cleanName.length < 2) {
     throw new Error('Əməkdaşın adını daxil edin.');
   }
-  const key = normalizeStaffKey(cleanEmail);
-  const path = `staff/${key}`;
+
+  const { uid, accessCode } = await createStaffAuthAccount(params.accessCode, params.password);
+  const path = `staff/${uid}`;
   try {
-    await setDoc(doc(db, 'staff', key), {
-      email: cleanEmail,
+    await setDoc(doc(db, 'staff', uid), {
+      uid,
+      accessCode,
       displayName: cleanName,
-      role,
+      role: params.role,
       createdAt: serverTimestamp(),
     });
   } catch (err) {
@@ -723,11 +789,10 @@ export async function addOrUpdateStaffMember(
   }
 }
 
-export async function removeStaffMember(email: string): Promise<void> {
-  const key = normalizeStaffKey(email);
-  const path = `staff/${key}`;
+export async function removeStaffMember(uid: string): Promise<void> {
+  const path = `staff/${uid}`;
   const batch = writeBatch(db);
-  batch.delete(doc(db, 'staff', key));
+  batch.delete(doc(db, 'staff', uid));
   try {
     await batch.commit();
   } catch (err) {

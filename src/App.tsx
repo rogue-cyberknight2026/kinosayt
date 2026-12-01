@@ -20,13 +20,24 @@ import { DigitalTicketDoc, fetchTicketById } from './lib/ticketingService';
 
 const INTRO_SESSION_KEY = 'ucurum_curtain_seen_v1';
 
+type AppRoute = 'home' | 'admin' | 'nezaret';
+
+function resolveRouteFromLocation(): AppRoute {
+  const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+  if (path === '/admin' || hash === '#admin') return 'admin';
+  if (path === '/nezaret' || path === '/gate' || hash === '#gate' || hash === '#nezaret') {
+    return 'nezaret';
+  }
+  return 'home';
+}
+
 export default function App() {
+  const [route, setRoute] = useState<AppRoute>(() => resolveRouteFromLocation());
   const [showIntro, setShowIntro] = useState<boolean>(() => {
     try {
       const hasTicketParam = new URLSearchParams(window.location.search).has('ticket');
-      const hasToolHash =
-        window.location.hash === '#admin' || window.location.hash === '#gate';
-      if (hasTicketParam || hasToolHash) return false;
+      if (resolveRouteFromLocation() !== 'home' || hasTicketParam) return false;
       return sessionStorage.getItem(INTRO_SESSION_KEY) !== 'true';
     } catch {
       return true;
@@ -35,9 +46,7 @@ export default function App() {
   const [introDone, setIntroDone] = useState<boolean>(() => {
     try {
       const hasTicketParam = new URLSearchParams(window.location.search).has('ticket');
-      const hasToolHash =
-        window.location.hash === '#admin' || window.location.hash === '#gate';
-      if (hasTicketParam || hasToolHash) return true;
+      if (resolveRouteFromLocation() !== 'home' || hasTicketParam) return true;
       return sessionStorage.getItem(INTRO_SESSION_KEY) === 'true';
     } catch {
       return false;
@@ -46,15 +55,26 @@ export default function App() {
   const [trailerOpen, setTrailerOpen] = useState(false);
   const [trailerStartTime, setTrailerStartTime] = useState(0);
 
-  const [adminOpen, setAdminOpen] = useState<boolean>(
-    () => window.location.hash === '#admin'
-  );
-  const [gateOpen, setGateOpen] = useState<boolean>(
-    () => window.location.hash === '#gate'
-  );
   const [publicTicket, setPublicTicket] = useState<DigitalTicketDoc | null>(null);
   const [publicTicketOpen, setPublicTicketOpen] = useState(false);
   const [publicTicketError, setPublicTicketError] = useState('');
+
+  const navigateTo = useCallback((nextRoute: AppRoute) => {
+    const targetPath =
+      nextRoute === 'admin' ? '/admin' : nextRoute === 'nezaret' ? '/nezaret' : '/';
+    try {
+      if (window.location.pathname !== targetPath || window.location.hash) {
+        window.history.pushState({}, '', targetPath);
+      }
+    } catch {
+      // ignore history errors
+    }
+    setRoute(nextRoute);
+    if (nextRoute !== 'home') {
+      setShowIntro(false);
+      setIntroDone(true);
+    }
+  }, []);
 
   const openTrailer = useCallback((startSeconds = 0) => {
     setTrailerStartTime(startSeconds);
@@ -91,23 +111,21 @@ export default function App() {
       });
   }, []);
 
-  // Support #admin and #gate URL hash triggers
+  // Sync browser back/forward navigation and hashes
   useEffect(() => {
-    const onHashChange = () => {
-      if (window.location.hash === '#admin') {
-        setGateOpen(false);
-        setAdminOpen(true);
-      } else if (window.location.hash === '#gate') {
-        setAdminOpen(false);
-        setGateOpen(true);
-      }
+    const syncRoute = () => {
+      setRoute(resolveRouteFromLocation());
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
   }, []);
 
   useEffect(() => {
-    if (showIntro || trailerOpen || adminOpen || gateOpen || publicTicketOpen) {
+    if (route === 'home' && (showIntro || trailerOpen || publicTicketOpen)) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
@@ -115,7 +133,7 @@ export default function App() {
     return () => {
       document.body.style.overflow = '';
     };
-  }, [showIntro, trailerOpen, adminOpen, gateOpen, publicTicketOpen]);
+  }, [route, showIntro, trailerOpen, publicTicketOpen]);
 
   const closePublicTicket = () => {
     setPublicTicketOpen(false);
@@ -129,6 +147,31 @@ export default function App() {
       // ignore
     }
   };
+
+  if (route === 'admin') {
+    return (
+      <ErrorBoundary>
+        <AdminPanelModal
+          isOpen={true}
+          standalone={true}
+          onClose={() => navigateTo('home')}
+          onOpenGate={() => navigateTo('nezaret')}
+        />
+      </ErrorBoundary>
+    );
+  }
+
+  if (route === 'nezaret') {
+    return (
+      <ErrorBoundary>
+        <GateScannerModal
+          isOpen={true}
+          standalone={true}
+          onClose={() => navigateTo('home')}
+        />
+      </ErrorBoundary>
+    );
+  }
 
   return (
     <ErrorBoundary>
@@ -148,45 +191,12 @@ export default function App() {
             <PremiereSection />
           </main>
 
-          <Footer
-            onOpenAdmin={() => {
-              setGateOpen(false);
-              setAdminOpen(true);
-            }}
-            onOpenGate={() => {
-              setAdminOpen(false);
-              setGateOpen(true);
-            }}
-          />
+          <Footer />
 
           <TrailerModal
             isOpen={trailerOpen}
             initialTime={trailerStartTime}
             onClose={() => setTrailerOpen(false)}
-          />
-
-          <AdminPanelModal
-            isOpen={adminOpen}
-            onClose={() => {
-              setAdminOpen(false);
-              if (window.location.hash === '#admin') {
-                window.history.replaceState({}, '', window.location.pathname + window.location.search);
-              }
-            }}
-            onOpenGate={() => {
-              setAdminOpen(false);
-              setGateOpen(true);
-            }}
-          />
-
-          <GateScannerModal
-            isOpen={gateOpen}
-            onClose={() => {
-              setGateOpen(false);
-              if (window.location.hash === '#gate') {
-                window.history.replaceState({}, '', window.location.pathname + window.location.search);
-              }
-            }}
           />
 
           {publicTicketOpen && (

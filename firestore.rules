@@ -22,32 +22,32 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isVerifiedEmail() {
-      return isSignedIn()
-        && request.auth.token.email is string
-        && request.auth.token.email_verified == true;
-    }
-
-    function staffDocKey() {
-      return request.auth.token.email.lower().replace('[^a-z0-9]', '_');
-    }
-
     function isAdmin() {
-      return isVerifiedEmail() && (
-        request.auth.token.email.lower() == 'h3sn.cybersec@gmail.com' ||
+      return isSignedIn() && (
         (
-          exists(/databases/$(database)/documents/staff/$(staffDocKey())) &&
-          get(/databases/$(database)/documents/staff/$(staffDocKey())).data.role == 'admin'
+          request.auth.token.email is string
+          && request.auth.token.email_verified == true
+          && request.auth.token.email.lower() == 'h3sn.cybersec@gmail.com'
+        ) || (
+          exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+          && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == 'admin'
         )
       );
     }
 
     function isGateStaff() {
       return isAdmin() || (
-        isVerifiedEmail() &&
-        exists(/databases/$(database)/documents/staff/$(staffDocKey())) &&
-        get(/databases/$(database)/documents/staff/$(staffDocKey())).data.role in ['admin', 'gate']
+        isSignedIn()
+        && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role in ['admin', 'gate']
       );
+    }
+
+    function isValidAuthBootstrap(data) {
+      return data.keys().hasAll(['adminUid', 'claimedAt'])
+        && data.keys().hasOnly(['adminUid', 'claimedAt'])
+        && isValidId(data.adminUid)
+        && data.claimedAt is timestamp;
     }
 
     function isValidBookingSettings(data) {
@@ -176,11 +176,12 @@ service cloud.firestore {
     }
 
     function isValidStaff(data) {
-      return data.keys().hasAll(['email', 'displayName', 'role', 'createdAt'])
-        && data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt'])
-        && data.email is string
-        && data.email.size() >= 5
-        && data.email.size() <= 100
+      return data.keys().hasAll(['uid', 'accessCode', 'displayName', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'accessCode', 'displayName', 'role', 'createdAt'])
+        && isValidId(data.uid)
+        && data.accessCode is string
+        && data.accessCode.size() >= 2
+        && data.accessCode.size() <= 100
         && data.displayName is string
         && data.displayName.size() >= 1
         && data.displayName.size() <= 80
@@ -193,15 +194,32 @@ service cloud.firestore {
       allow get: if true;
     }
 
-    // Public booking settings (WhatsApp number + hold window)
+    // Public booking settings + one-time Admin bootstrap lock
     match /settings/{settingId} {
-      allow get: if isValidId(settingId) && settingId == 'booking';
-      allow create, update: if isValidId(settingId)
+      allow get: if isValidId(settingId) && settingId in ['booking', 'authBootstrap'];
+      allow create: if isValidId(settingId) && (
+        (
+          settingId == 'booking'
+          && isAdmin()
+          && isValidBookingSettings(incoming())
+          && incoming().updatedAt == request.time
+        ) || (
+          settingId == 'authBootstrap'
+          && isSignedIn()
+          && !exists(/databases/$(database)/documents/settings/authBootstrap)
+          && isValidAuthBootstrap(incoming())
+          && incoming().adminUid == request.auth.uid
+          && incoming().claimedAt == request.time
+          && existsAfter(/databases/$(database)/documents/staff/$(request.auth.uid))
+          && getAfter(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == 'admin'
+        )
+      );
+      allow update: if isValidId(settingId)
         && settingId == 'booking'
         && isAdmin()
         && isValidBookingSettings(incoming())
         && incoming().updatedAt == request.time;
-      allow delete: if isValidId(settingId) && isAdmin();
+      allow delete: if isValidId(settingId) && settingId == 'booking' && isAdmin();
     }
 
     // Non-PII seat locks & sold inventory
@@ -319,15 +337,30 @@ service cloud.firestore {
       allow delete: if isValidId(ticketId) && isAdmin();
     }
 
-    // RBAC Staff Roster
+    // RBAC Staff Roster (keyed by Firebase Auth UID)
     match /staff/{staffKey} {
-      allow get: if isValidId(staffKey) && (isAdmin() || (isVerifiedEmail() && staffKey == staffDocKey()));
+      allow get: if isValidId(staffKey) && (isAdmin() || (isSignedIn() && staffKey == request.auth.uid));
       allow list: if isAdmin();
-      allow create, update: if isValidId(staffKey)
+      allow create: if isValidId(staffKey)
+        && isValidStaff(incoming())
+        && incoming().uid == staffKey
+        && incoming().createdAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isSignedIn()
+            && staffKey == request.auth.uid
+            && incoming().role == 'admin'
+            && !exists(/databases/$(database)/documents/settings/authBootstrap)
+            && existsAfter(/databases/$(database)/documents/settings/authBootstrap)
+          )
+        );
+      allow update: if isValidId(staffKey)
         && isAdmin()
         && isValidStaff(incoming())
-        && incoming().createdAt == request.time;
-      allow delete: if isValidId(staffKey) && isAdmin();
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(staffKey) && isAdmin() && staffKey != request.auth.uid;
     }
   }
 }

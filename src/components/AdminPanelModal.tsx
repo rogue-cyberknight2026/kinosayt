@@ -1,9 +1,12 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
+  ArrowLeft,
   CheckCircle2,
   Clock,
   Eye,
+  EyeOff,
+  KeyRound,
   LogIn,
   LogOut,
   Mail,
@@ -19,19 +22,26 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { auth, googleProvider, INITIAL_ADMIN_EMAIL, signInWithPopup, signOut } from '../lib/firebase';
 import {
-  addOrUpdateStaffMember,
+  auth,
+  getAuthErrorMessage,
+  signInWithCodeAndPassword,
+  signOut,
+} from '../lib/firebase';
+import {
   approveOrderAndIssueTicket,
   BookingSettingsDoc,
   buildCustomerTicketMessage,
   buildWhatsAppUrl,
   cancelOrderAndReleaseSeats,
+  claimInitialAdminAccount,
+  createStaffWithCredentials,
   DigitalTicketDoc,
   fetchTicketById,
   formatAzeTimestamp,
   getBookingSettings,
   getTicketPublicUrl,
+  isAdminBootstrapClaimed,
   removeStaffMember,
   resolveUserRole,
   saveBookingSettings,
@@ -51,6 +61,7 @@ interface AdminPanelModalProps {
   isOpen: boolean;
   onClose: () => void;
   onOpenGate: () => void;
+  standalone?: boolean;
 }
 
 type AdminTab = 'orders' | 'tickets' | 'settings';
@@ -64,10 +75,26 @@ function formatCountdownMs(msRemaining: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-export function AdminPanelModal({ isOpen, onClose, onOpenGate }: AdminPanelModalProps) {
+export function AdminPanelModal({
+  isOpen,
+  onClose,
+  onOpenGate,
+  standalone = true,
+}: AdminPanelModalProps) {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [role, setRole] = useState<'admin' | 'gate' | null>(null);
+  const [staffProfileName, setStaffProfileName] = useState('');
   const [authLoading, setAuthLoading] = useState(true);
+
+  // Code + password login / bootstrap state
+  const [bootstrapClaimed, setBootstrapClaimed] = useState<boolean>(true);
+  const [authMode, setAuthMode] = useState<'login' | 'setup'>('login');
+  const [loginCode, setLoginCode] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [setupDisplayName, setSetupDisplayName] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [loginError, setLoginError] = useState('');
 
   const [activeTab, setActiveTab] = useState<AdminTab>('orders');
   const [orders, setOrders] = useState<TicketOrderDoc[]>([]);
@@ -89,25 +116,38 @@ export function AdminPanelModal({ isOpen, onClose, onOpenGate }: AdminPanelModal
   const [holdMinutesInput, setHoldMinutesInput] = useState(filmConfig.premiere.holdMinutes);
   const [settingsSaving, setSettingsSaving] = useState(false);
 
-  // Add staff form
-  const [newStaffEmail, setNewStaffEmail] = useState('');
+  // Add staff form (Code + Password)
+  const [newStaffCode, setNewStaffCode] = useState('');
   const [newStaffName, setNewStaffName] = useState('');
+  const [newStaffPassword, setNewStaffPassword] = useState('');
   const [newStaffRole, setNewStaffRole] = useState<'gate' | 'admin'>('gate');
   const [staffSaving, setStaffSaving] = useState(false);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (u) => {
       setUser(u);
-      if (u && u.emailVerified) {
-        const resolved = await resolveUserRole(u.email);
-        setRole(resolved);
+      if (u) {
+        const resolved = await resolveUserRole(u);
+        setRole(resolved.role);
+        setStaffProfileName(resolved.displayName || resolved.accessCode);
       } else {
         setRole(null);
+        setStaffProfileName('');
       }
       setAuthLoading(false);
     });
     return () => unsub();
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    isAdminBootstrapClaimed()
+      .then((claimed) => {
+        setBootstrapClaimed(claimed);
+        if (!claimed) setAuthMode('setup');
+      })
+      .catch(() => {});
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen || role !== 'admin') return;
@@ -140,17 +180,13 @@ export function AdminPanelModal({ isOpen, onClose, onOpenGate }: AdminPanelModal
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (previewTicket) {
-          setPreviewTicket(null);
-        } else {
-          onClose();
-        }
+      if (e.key === 'Escape' && previewTicket) {
+        setPreviewTicket(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose, previewTicket]);
+  }, [isOpen, previewTicket]);
 
   const kpis = useMemo(() => {
     const soldSeats = seatLocks.filter((s) => s.status === 'sold').length;
@@ -206,11 +242,36 @@ export function AdminPanelModal({ isOpen, onClose, onOpenGate }: AdminPanelModal
     return map;
   }, [tickets]);
 
-  const handleLogin = async () => {
+  const handleAuthSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (loginBusy) return;
+    setLoginBusy(true);
+    setLoginError('');
     try {
-      await signInWithPopup(auth, googleProvider);
+      if (authMode === 'setup' && !bootstrapClaimed) {
+        await claimInitialAdminAccount({
+          accessCode: loginCode,
+          displayName: setupDisplayName,
+          password: loginPassword,
+        });
+        setBootstrapClaimed(true);
+        const current = auth.currentUser;
+        if (current) {
+          const resolved = await resolveUserRole(current);
+          setRole(resolved.role);
+          setStaffProfileName(resolved.displayName || resolved.accessCode);
+        }
+      } else {
+        const cred = await signInWithCodeAndPassword(loginCode, loginPassword);
+        const resolved = await resolveUserRole(cred.user);
+        setRole(resolved.role);
+        setStaffProfileName(resolved.displayName || resolved.accessCode);
+      }
+      setLoginPassword('');
     } catch (err) {
-      console.error('Admin login error:', err);
+      setLoginError(getAuthErrorMessage(err));
+    } finally {
+      setLoginBusy(false);
     }
   };
 
@@ -289,25 +350,37 @@ export function AdminPanelModal({ isOpen, onClose, onOpenGate }: AdminPanelModal
     setStaffSaving(true);
     setActionFeedback(null);
     try {
-      await addOrUpdateStaffMember(newStaffEmail, newStaffName, newStaffRole);
-      setNewStaffEmail('');
+      await createStaffWithCredentials({
+        accessCode: newStaffCode,
+        displayName: newStaffName,
+        password: newStaffPassword,
+        role: newStaffRole,
+      });
+      setNewStaffCode('');
       setNewStaffName('');
-      setActionFeedback({ type: 'ok', text: 'Əməkdaş siyahıya əlavə edildi.' });
+      setNewStaffPassword('');
+      setActionFeedback({
+        type: 'ok',
+        text: `Əməkdaş (${newStaffCode.trim()}) yaradıldı. İndi /nezaret və ya /admin səhifəsindən kodu və parolu ilə daxil ola bilər.`,
+      });
     } catch (err) {
       setActionFeedback({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Əməkdaş əlavə edilərkən xəta baş verdi.',
+        text: getAuthErrorMessage(err),
       });
     } finally {
       setStaffSaving(false);
     }
   };
 
-  const handleRemoveStaff = async (email: string) => {
+  const handleRemoveStaff = async (member: StaffMemberDoc) => {
     setActionFeedback(null);
     try {
-      await removeStaffMember(email);
-      setActionFeedback({ type: 'ok', text: `${email} siyahıdan silindi.` });
+      await removeStaffMember(member.uid);
+      setActionFeedback({
+        type: 'ok',
+        text: `${member.displayName} (${member.accessCode}) icazəsi silindi.`,
+      });
     } catch (err) {
       setActionFeedback({
         type: 'err',
@@ -320,10 +393,11 @@ export function AdminPanelModal({ isOpen, onClose, onOpenGate }: AdminPanelModal
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Admin İdarəetmə Paneli"
-      className="fixed inset-0 z-50 bg-[#040608]/95 backdrop-blur-md overflow-y-auto p-4 sm:p-8"
+      className={
+        standalone
+          ? 'min-h-screen bg-[#050709] text-[#F2EFE9] p-4 sm:p-8'
+          : 'fixed inset-0 z-50 bg-[#040608]/95 backdrop-blur-md overflow-y-auto p-4 sm:p-8'
+      }
     >
       <div className="max-w-6xl mx-auto bg-[#090E13] border border-[#15516E]/60 p-6 sm:p-9 space-y-7">
         {/* Top Header */}
@@ -332,7 +406,7 @@ export function AdminPanelModal({ isOpen, onClose, onOpenGate }: AdminPanelModal
             <p className="font-mono text-[10px] tracking-[0.26em] uppercase text-[#D4A359]">
               UÇURUM · BİLET VƏ ÖDƏNİŞ İDARƏETMƏSİ
             </p>
-            <h2 className="mt-1 font-display text-3xl text-[#F2EFE9]">Admin İdarəetmə Paneli</h2>
+            <h1 className="mt-1 font-display text-3xl text-[#F2EFE9]">Admin İdarəetmə Paneli</h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -343,7 +417,7 @@ export function AdminPanelModal({ isOpen, onClose, onOpenGate }: AdminPanelModal
                 className="min-h-[40px] px-4 inline-flex items-center gap-2 bg-[#15516E] hover:bg-[#1C6A8F] text-xs tracking-[0.16em] uppercase text-[#F2EFE9] cursor-pointer"
               >
                 <QrCode className="w-3.5 h-3.5 text-[#E8C282]" aria-hidden="true" />
-                <span>Qapı Skaneri</span>
+                <span>Nəzarət Skaneri</span>
               </button>
             )}
             {user && (
@@ -353,47 +427,178 @@ export function AdminPanelModal({ isOpen, onClose, onOpenGate }: AdminPanelModal
                 className="min-h-[40px] px-4 inline-flex items-center gap-2 border border-white/15 hover:border-[#D4A359] text-xs text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Çıxış</span>
+                <span>Çıxış {staffProfileName ? `(${staffProfileName})` : ''}</span>
               </button>
             )}
             <button
               type="button"
               onClick={onClose}
-              aria-label="Bağla"
-              className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center border border-white/15 text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
+              className="min-h-[40px] px-4 inline-flex items-center gap-2 border border-white/15 text-xs text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Sayta Qayıt</span>
             </button>
           </div>
         </div>
 
-        {/* Auth Gate */}
+        {/* Auth Gate: Code + Password */}
         {authLoading ? (
           <p className="text-sm text-[#9CA8B3] py-14 text-center">Yoxlanılır...</p>
         ) : !user ? (
-          <div className="py-14 text-center space-y-5 max-w-md mx-auto">
-            <Ticket className="w-10 h-10 text-[#D4A359] mx-auto" aria-hidden="true" />
-            <h3 className="font-display text-2xl text-[#F2EFE9]">Admin Girişi Tələb Olunur</h3>
-            <p className="text-sm text-[#9CA8B3]">
-              Ödənişləri təsdiqləmək, gəlirləri izləmək və QR biletləri göndərmək üçün admin Google
-              hesabınızla daxil olun.
-            </p>
-            <button
-              type="button"
-              onClick={() => void handleLogin()}
-              className="min-h-[46px] px-7 inline-flex items-center gap-2.5 bg-[#15516E] hover:bg-[#1C6A8F] text-[#F2EFE9] text-xs tracking-[0.2em] uppercase cursor-pointer"
+          <div className="py-8 max-w-md mx-auto space-y-6">
+            <div className="text-center space-y-2">
+              <KeyRound className="w-10 h-10 text-[#D4A359] mx-auto" aria-hidden="true" />
+              <h2 className="font-display text-2xl text-[#F2EFE9]">
+                {authMode === 'setup' && !bootstrapClaimed
+                  ? 'İlkin Admin Hesabını Yaradın'
+                  : 'Admin Girişi'}
+              </h2>
+              <p className="text-xs sm:text-sm text-[#9CA8B3]">
+                {authMode === 'setup' && !bootstrapClaimed
+                  ? 'Sistemə ilk dəfə daxil olursunuz. Öz admin giriş kodunuzu və parolunuzu təyin edin.'
+                  : 'Ödənişləri təsdiqləmək və biletləri idarə etmək üçün giriş kodunuzu və parolunuzu yazın.'}
+              </p>
+            </div>
+
+            {!bootstrapClaimed && (
+              <div className="grid grid-cols-2 border border-white/15">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('setup');
+                    setLoginError('');
+                  }}
+                  className={`py-2.5 text-xs tracking-[0.16em] uppercase cursor-pointer ${
+                    authMode === 'setup'
+                      ? 'bg-[#15516E] text-[#F2EFE9]'
+                      : 'bg-[#050709] text-[#9CA8B3]'
+                  }`}
+                >
+                  İlk Hesab Yarat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('login');
+                    setLoginError('');
+                  }}
+                  className={`py-2.5 text-xs tracking-[0.16em] uppercase cursor-pointer ${
+                    authMode === 'login'
+                      ? 'bg-[#15516E] text-[#F2EFE9]'
+                      : 'bg-[#050709] text-[#9CA8B3]'
+                  }`}
+                >
+                  Mövcud Giriş
+                </button>
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => void handleAuthSubmit(e)}
+              className="bg-[#050709] border border-white/12 p-6 space-y-4"
             >
-              <LogIn className="w-4 h-4" aria-hidden="true" />
-              <span>Google ilə Daxil Ol</span>
-            </button>
+              {authMode === 'setup' && !bootstrapClaimed && (
+                <div>
+                  <label
+                    htmlFor="admin-setup-name"
+                    className="block text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3] mb-1.5"
+                  >
+                    Ad və Soyad
+                  </label>
+                  <input
+                    id="admin-setup-name"
+                    type="text"
+                    required
+                    value={setupDisplayName}
+                    onChange={(e) => setSetupDisplayName(e.target.value)}
+                    placeholder="Məs: Həsən Ələkbərzadə"
+                    className="w-full min-h-[44px] px-3.5 bg-[#090E13] border border-white/15 focus:border-[#15516E] text-sm text-[#F2EFE9] outline-none"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label
+                  htmlFor="admin-login-code"
+                  className="block text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3] mb-1.5"
+                >
+                  Giriş Kodu
+                </label>
+                <input
+                  id="admin-login-code"
+                  type="text"
+                  required
+                  autoComplete="username"
+                  value={loginCode}
+                  onChange={(e) => setLoginCode(e.target.value)}
+                  placeholder="Məs: admin"
+                  className="w-full min-h-[44px] px-3.5 bg-[#090E13] border border-white/15 focus:border-[#15516E] font-mono text-sm text-[#F2EFE9] outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="admin-login-password"
+                  className="block text-[10px] tracking-[0.2em] uppercase text-[#9CA8B3] mb-1.5"
+                >
+                  Parol
+                </label>
+                <div className="relative">
+                  <input
+                    id="admin-login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    autoComplete={authMode === 'setup' ? 'new-password' : 'current-password'}
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full min-h-[44px] pl-3.5 pr-11 bg-[#090E13] border border-white/15 focus:border-[#15516E] text-sm text-[#F2EFE9] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Parolu gizlət' : 'Parolu göstər'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#9CA8B3] hover:text-[#F2EFE9] cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="w-4 h-4" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {loginError && (
+                <p className="text-xs text-[#FCA5A5] leading-relaxed bg-[#230B0E] border border-[#DC2626]/40 p-3">
+                  {loginError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={loginBusy}
+                className="w-full min-h-[46px] px-6 inline-flex items-center justify-center gap-2.5 bg-[#15516E] hover:bg-[#1C6A8F] disabled:opacity-60 text-[#F2EFE9] text-xs tracking-[0.2em] uppercase cursor-pointer"
+              >
+                <LogIn className="w-4 h-4" aria-hidden="true" />
+                <span>
+                  {loginBusy
+                    ? 'Yoxlanılır...'
+                    : authMode === 'setup' && !bootstrapClaimed
+                      ? 'Admin Hesabını Yarat və Daxil Ol'
+                      : 'Daxil Ol'}
+                </span>
+              </button>
+            </form>
           </div>
         ) : role !== 'admin' ? (
           <div className="py-14 text-center space-y-4 max-w-md mx-auto">
             <ShieldAlert className="w-10 h-10 text-[#DC2626] mx-auto" aria-hidden="true" />
-            <h3 className="font-display text-2xl text-[#F2EFE9]">Admin İcazəsi Yoxdur</h3>
+            <h2 className="font-display text-2xl text-[#F2EFE9]">Admin İcazəsi Yoxdur</h2>
             <p className="text-sm text-[#9CA8B3]">
-              «{user.email}» hesabı admin səlahiyyətinə malik deyil. Yalnız təsdiqlənmiş admin
-              hesabı daxil ola bilər.
+              Bu hesab admin səlahiyyətinə malik deyil. Çıxış edib admin kodu və parolu ilə daxil
+              olun.
             </p>
           </div>
         ) : (
@@ -826,9 +1031,9 @@ export function AdminPanelModal({ isOpen, onClose, onOpenGate }: AdminPanelModal
                     <p className="text-[10px] tracking-[0.22em] uppercase text-[#D4A359]">
                       ÖDƏNİŞ VƏ BRON PARAMETRLƏRİ
                     </p>
-                    <h3 className="mt-1 font-display text-2xl text-[#F2EFE9]">
+                    <h2 className="mt-1 font-display text-2xl text-[#F2EFE9]">
                       WhatsApp Qəbul Nömrəsi
-                    </h3>
+                    </h2>
                   </div>
 
                   <div>
@@ -879,16 +1084,16 @@ export function AdminPanelModal({ isOpen, onClose, onOpenGate }: AdminPanelModal
                   </button>
                 </form>
 
-                {/* Gate Staff & Admin RBAC */}
+                {/* Gate Staff & Admin RBAC (Code + Password creation) */}
                 <div className="lg:col-span-7 bg-[#050709] border border-white/12 p-6 space-y-6">
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-[10px] tracking-[0.22em] uppercase text-[#D4A359]">
                         ROL VƏ İCAZƏ İDARƏETMƏSİ
                       </p>
-                      <h3 className="mt-1 font-display text-2xl text-[#F2EFE9]">
+                      <h2 className="mt-1 font-display text-2xl text-[#F2EFE9]">
                         Qapı Nəzarətçiləri və Adminlər
-                      </h3>
+                      </h2>
                     </div>
                     <Users className="w-6 h-6 text-[#15516E]" aria-hidden="true" />
                   </div>
@@ -898,23 +1103,34 @@ export function AdminPanelModal({ isOpen, onClose, onOpenGate }: AdminPanelModal
                     className="grid grid-cols-1 sm:grid-cols-12 gap-3 border-b border-white/10 pb-5"
                   >
                     <input
-                      type="email"
-                      value={newStaffEmail}
-                      onChange={(e) => setNewStaffEmail(e.target.value)}
-                      placeholder="Google e-poçt ünvanı"
-                      className="sm:col-span-5 min-h-[42px] px-3 bg-[#090E13] border border-white/15 text-xs text-[#F2EFE9] outline-none"
+                      type="text"
+                      required
+                      value={newStaffCode}
+                      onChange={(e) => setNewStaffCode(e.target.value)}
+                      placeholder="Giriş kodu (məs: nezaret1)"
+                      className="sm:col-span-3 min-h-[42px] px-3 bg-[#090E13] border border-white/15 font-mono text-xs text-[#F2EFE9] outline-none"
                     />
                     <input
                       type="text"
+                      required
                       value={newStaffName}
                       onChange={(e) => setNewStaffName(e.target.value)}
                       placeholder="Ad Soyad"
                       className="sm:col-span-3 min-h-[42px] px-3 bg-[#090E13] border border-white/15 text-xs text-[#F2EFE9] outline-none"
                     />
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      value={newStaffPassword}
+                      onChange={(e) => setNewStaffPassword(e.target.value)}
+                      placeholder="Parol (min 6 simvol)"
+                      className="sm:col-span-3 min-h-[42px] px-3 bg-[#090E13] border border-white/15 text-xs text-[#F2EFE9] outline-none"
+                    />
                     <select
                       value={newStaffRole}
                       onChange={(e) => setNewStaffRole(e.target.value as 'gate' | 'admin')}
-                      className="sm:col-span-2 min-h-[42px] px-2.5 bg-[#090E13] border border-white/15 text-xs text-[#F2EFE9] outline-none"
+                      className="sm:col-span-2 min-h-[42px] px-2 bg-[#090E13] border border-white/15 text-xs text-[#F2EFE9] outline-none"
                     >
                       <option value="gate">Nəzarətçi</option>
                       <option value="admin">Admin</option>
@@ -922,50 +1138,49 @@ export function AdminPanelModal({ isOpen, onClose, onOpenGate }: AdminPanelModal
                     <button
                       type="submit"
                       disabled={staffSaving}
-                      className="sm:col-span-2 min-h-[42px] px-3 inline-flex items-center justify-center gap-1.5 bg-[#15516E] hover:bg-[#1C6A8F] text-xs uppercase tracking-[0.12em] text-[#F2EFE9] cursor-pointer"
+                      title="Əməkdaş əlavə et"
+                      className="sm:col-span-1 min-h-[42px] px-2 inline-flex items-center justify-center bg-[#15516E] hover:bg-[#1C6A8F] disabled:opacity-50 text-xs text-[#F2EFE9] cursor-pointer"
                     >
-                      <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Əlavə</span>
+                      <UserPlus className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </form>
 
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-3 p-3 bg-[#090E13] border border-[#D4A359]/30 text-xs">
-                      <div>
-                        <p className="text-[#F2EFE9] font-medium">Baş Admin (Sistem)</p>
-                        <p className="font-mono text-[11px] text-[#9CA8B3]">
-                          {INITIAL_ADMIN_EMAIL}
-                        </p>
-                      </div>
-                      <span className="font-mono text-[11px] uppercase text-[#E8C282]">Admin</span>
-                    </div>
-
-                    {staffRoster.map((member) => (
-                      <div
-                        key={member.email}
-                        className="flex items-center justify-between gap-3 p-3 bg-[#090E13] border border-white/10 text-xs"
-                      >
-                        <div>
-                          <p className="text-[#F2EFE9] font-medium">{member.displayName}</p>
-                          <p className="font-mono text-[11px] text-[#9CA8B3]">{member.email}</p>
+                    {staffRoster.length === 0 ? (
+                      <p className="text-xs text-[#9CA8B3]">
+                        Əlavə nəzarətçi və ya admin hesabı yaratmaq üçün yuxarıdakı formadan
+                        istifadə edin.
+                      </p>
+                    ) : (
+                      staffRoster.map((member) => (
+                        <div
+                          key={member.uid}
+                          className="flex items-center justify-between gap-3 p-3 bg-[#090E13] border border-white/10 text-xs"
+                        >
+                          <div>
+                            <p className="text-[#F2EFE9] font-medium">{member.displayName}</p>
+                            <p className="font-mono text-[11px] text-[#9CA8B3]">
+                              Giriş kodu: {member.accessCode}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <span className="font-mono text-[11px] uppercase text-[#67B7DC]">
+                              {member.role === 'admin' ? 'Admin' : 'Nəzarətçi'}
+                            </span>
+                            {member.uid !== user?.uid && (
+                              <button
+                                type="button"
+                                onClick={() => void handleRemoveStaff(member)}
+                                aria-label={`${member.accessCode} sil`}
+                                className="p-1.5 text-[#9CA8B3] hover:text-[#FCA5A5] cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
                         </div>
-                        <div className="flex items-center gap-3">
-                          <span className="font-mono text-[11px] uppercase text-[#67B7DC]">
-                            {member.role === 'admin' ? 'Admin' : 'Nəzarətçi'}
-                          </span>
-                          {member.email.toLowerCase() !== INITIAL_ADMIN_EMAIL.toLowerCase() && (
-                            <button
-                              type="button"
-                              onClick={() => void handleRemoveStaff(member.email)}
-                              aria-label={`${member.email} sil`}
-                              className="p-1.5 text-[#9CA8B3] hover:text-[#FCA5A5] cursor-pointer"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
+                      ))
+                    )}
                   </div>
                 </div>
               </div>
@@ -985,7 +1200,7 @@ export function AdminPanelModal({ isOpen, onClose, onOpenGate }: AdminPanelModal
             className="w-full max-w-2xl bg-[#090E13] border border-[#D4A359]/50 p-5 sm:p-7 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <p className="font-mono text-[11px] tracking-[0.2em] uppercase text-[#D4A359]">
+              <p className="font-mono text-[11px] tracking-[0.2em] uppercase text-[#D4A359] truncate">
                 QR Bilet Baxışı · {getTicketPublicUrl(previewTicket.ticketId)}
               </p>
               <button

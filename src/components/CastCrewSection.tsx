@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  AnimatePresence,
+  animate,
   motion,
   PanInfo,
   useMotionValue,
-  useSpring,
   useTransform,
 } from 'motion/react';
-import { ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { CastMember, filmConfig } from '../config/filmConfig';
+import { ChevronLeft, ChevronRight, RotateCw } from 'lucide-react';
+import { filmConfig } from '../config/filmConfig';
 import { CinemaImage } from './CinemaImage';
 
 const STACK_SPRING = {
@@ -18,56 +17,84 @@ const STACK_SPRING = {
   mass: 0.85,
 };
 
+const FLIP_SPRING = {
+  type: 'spring' as const,
+  stiffness: 240,
+  damping: 23,
+  mass: 0.85,
+};
+
 const AUTO_ADVANCE_MS = 4400;
 
 export function CastCrewSection() {
   const [activeIndex, setActiveIndex] = useState<number>(0);
+  const [isFlipped, setIsFlipped] = useState<boolean>(false);
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [isDragging, setIsDragging] = useState<boolean>(false);
-  const [selectedPerson, setSelectedPerson] = useState<CastMember | null>(null);
   const [sheenPos, setSheenPos] = useState({ x: 50, y: 30 });
   const didDragRef = useRef(false);
 
   const dragX = useMotionValue(0);
   const activeRotate = useTransform(dragX, [-220, 0, 220], [-9, 0, 9]);
 
-  const tiltXRaw = useMotionValue(0);
-  const tiltYRaw = useMotionValue(0);
-  const tiltX = useSpring(tiltXRaw, { stiffness: 220, damping: 24 });
-  const tiltY = useSpring(tiltYRaw, { stiffness: 220, damping: 24 });
+  const desktopDragX = useMotionValue(0);
+  const desktopDragRotate = useTransform(desktopDragX, [-260, 0, 260], [-7, 0, 7]);
+  const desktopDidDragRef = useRef(false);
+  const desktopDragSessionRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startTime: number;
+    active: boolean;
+    target: HTMLElement;
+  } | null>(null);
 
   const total = filmConfig.cast.length;
 
-  const goNext = () => setActiveIndex((prev) => (prev + 1) % total);
-  const goPrev = () => setActiveIndex((prev) => (prev - 1 + total) % total);
+  const goToIndex = (nextIdx: number) => {
+    desktopDragX.set(0);
+    setIsFlipped(false);
+    setActiveIndex(nextIdx);
+  };
+
+  const goNext = () => {
+    desktopDragX.set(0);
+    setIsFlipped(false);
+    setActiveIndex((prev) => (prev + 1) % total);
+  };
+
+  const goPrev = () => {
+    desktopDragX.set(0);
+    setIsFlipped(false);
+    setActiveIndex((prev) => (prev - 1 + total) % total);
+  };
 
   useEffect(() => {
-    if (!selectedPerson) return;
+    if (!isFlipped) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedPerson(null);
+      if (e.key === 'Escape') setIsFlipped(false);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedPerson]);
+  }, [isFlipped]);
 
   useEffect(() => {
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced || isPaused || isDragging || selectedPerson !== null) return;
+    if (prefersReduced || isPaused || isDragging || isFlipped) return;
 
     const timer = window.setInterval(() => {
+      desktopDragX.set(0);
+      setIsFlipped(false);
       setActiveIndex((prev) => (prev + 1) % total);
     }, AUTO_ADVANCE_MS);
 
     return () => window.clearInterval(timer);
-  }, [isPaused, isDragging, selectedPerson, activeIndex, total]);
+  }, [isPaused, isDragging, isFlipped, activeIndex, total, desktopDragX]);
 
   const handleDragStart = () => {
     didDragRef.current = false;
     setIsDragging(true);
-    tiltXRaw.set(0);
-    tiltYRaw.set(0);
   };
 
   const handleDrag = (_e: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
@@ -88,22 +115,85 @@ export function CastCrewSection() {
     dragX.set(0);
   };
 
-  const handleCardPointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (e.pointerType !== 'mouse' || isDragging) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width - 0.5;
-    const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    tiltYRaw.set(nx * 9);
-    tiltXRaw.set(-ny * 9);
-    setSheenPos({
-      x: ((e.clientX - rect.left) / rect.width) * 100,
-      y: ((e.clientY - rect.top) / rect.height) * 100,
-    });
+  const handleDesktopPointerDown = (
+    e: React.PointerEvent<HTMLDivElement>,
+    isFront: boolean
+  ) => {
+    if (!isFront || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    desktopDidDragRef.current = false;
+    desktopDragSessionRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startTime: performance.now(),
+      active: false,
+      target: e.currentTarget,
+    };
   };
 
-  const resetCardTilt = () => {
-    tiltXRaw.set(0);
-    tiltYRaw.set(0);
+  const handleDesktopPointerMove = (
+    e: React.PointerEvent<HTMLDivElement>,
+    isFront: boolean,
+    cardFlipped: boolean
+  ) => {
+    if (isFront && e.pointerType === 'mouse' && !cardFlipped) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      setSheenPos({
+        x: ((e.clientX - rect.left) / rect.width) * 100,
+        y: ((e.clientY - rect.top) / rect.height) * 100,
+      });
+    }
+
+    const session = desktopDragSessionRef.current;
+    if (!session || session.pointerId !== e.pointerId) return;
+
+    const dx = e.clientX - session.startX;
+    if (!session.active) {
+      if (Math.abs(dx) < 8) return;
+      session.active = true;
+      desktopDidDragRef.current = true;
+      setIsDragging(true);
+      try {
+        session.target.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture failure on synthetic pointers
+      }
+    }
+
+    desktopDragX.set(dx);
+  };
+
+  const handleDesktopPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    const session = desktopDragSessionRef.current;
+    if (!session || session.pointerId !== e.pointerId) return;
+    desktopDragSessionRef.current = null;
+
+    if (!session.active) return;
+
+    try {
+      if (session.target.hasPointerCapture(e.pointerId)) {
+        session.target.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore release failure
+    }
+
+    const dx = e.clientX - session.startX;
+    const dt = Math.max(performance.now() - session.startTime, 16);
+    const vx = (dx / dt) * 1000;
+    const swiped = Math.abs(dx) > 48 || Math.abs(vx) > 260;
+
+    setIsDragging(false);
+
+    if (swiped) {
+      if (dx < 0) goNext();
+      else goPrev();
+    } else {
+      animate(desktopDragX, 0, STACK_SPRING);
+    }
+
+    window.setTimeout(() => {
+      desktopDidDragRef.current = false;
+    }, 60);
   };
 
   return (
@@ -130,16 +220,20 @@ export function CastCrewSection() {
           </h2>
         </div>
 
-        {/* MOBILE: Stacked & Swipeable Widget Deck */}
+        {/* MOBILE: Stacked & Swipeable Quizlet-Flip Deck */}
         <div
           className="md:hidden"
           onTouchStart={() => setIsPaused(true)}
           onTouchEnd={() => setIsPaused(false)}
         >
-          <div className="relative h-[450px] w-full max-w-[340px] mx-auto select-none touch-pan-y">
+          <div
+            style={{ perspective: '1200px' }}
+            className="relative h-[450px] w-full max-w-[340px] mx-auto select-none touch-pan-y"
+          >
             {filmConfig.cast.map((person, idx) => {
               const stackPos = (idx - activeIndex + total) % total;
               const isFront = stackPos === 0;
+              const cardFlipped = isFront && isFlipped;
 
               const targetY = stackPos * 16;
               const targetScale = 1 - stackPos * 0.06;
@@ -155,6 +249,7 @@ export function CastCrewSection() {
                     x: isFront ? dragX : 0,
                     rotate: isFront ? activeRotate : 0,
                     transformOrigin: 'bottom center',
+                    transformStyle: 'preserve-3d',
                     pointerEvents: stackPos > 2 ? 'none' : 'auto',
                   }}
                   animate={{
@@ -172,45 +267,116 @@ export function CastCrewSection() {
                   whileDrag={isFront ? { scale: 1.02 } : undefined}
                   onClick={() => {
                     if (isFront) {
-                      if (!didDragRef.current) setSelectedPerson(person);
+                      if (!didDragRef.current) {
+                        setIsFlipped((prev) => !prev);
+                      }
                     } else {
-                      setActiveIndex(idx);
+                      goToIndex(idx);
                     }
                   }}
-                  className={`absolute inset-0 rounded-[26px] overflow-hidden bg-[#0D0709] border shadow-[0_22px_50px_rgba(0,0,0,0.75)] ${
-                    isFront
-                      ? 'border-[#B91C2E] cursor-grab active:cursor-grabbing'
-                      : 'border-white/12 cursor-pointer'
+                  className={`absolute inset-0 ${
+                    isFront ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
                   }`}
                 >
-                  <CinemaImage
-                    src={person.image}
-                    alt={`${person.name} — ${person.role}`}
-                    fallbackTitle={person.name}
-                    className="w-full h-full object-cover object-top pointer-events-none"
-                  />
+                  <motion.div
+                    animate={{ rotateY: cardFlipped ? 180 : 0 }}
+                    transition={FLIP_SPRING}
+                    style={{ transformStyle: 'preserve-3d' }}
+                    className="relative w-full h-full"
+                  >
+                    {/* FRONT FACE (Portrait) */}
+                    <div
+                      style={{
+                        backfaceVisibility: 'hidden',
+                        WebkitBackfaceVisibility: 'hidden',
+                        transform: 'rotateY(0deg)',
+                        pointerEvents: cardFlipped ? 'none' : 'auto',
+                      }}
+                      className={`absolute inset-0 rounded-[26px] overflow-hidden bg-[#0D0709] border shadow-[0_22px_50px_rgba(0,0,0,0.75)] ${
+                        isFront ? 'border-[#B91C2E]' : 'border-white/12'
+                      }`}
+                    >
+                      <CinemaImage
+                        src={person.image}
+                        alt={`${person.name} — ${person.role}`}
+                        fallbackTitle={person.name}
+                        className="w-full h-full object-cover object-top pointer-events-none"
+                      />
 
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 transition-opacity duration-300 pointer-events-none"
-                    style={{
-                      background: isFront
-                        ? 'linear-gradient(to top, rgba(6,4,5,0.95) 8%, rgba(6,4,5,0.34) 48%, transparent 100%)'
-                        : 'rgba(6, 4, 5, 0.48)',
-                    }}
-                  />
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 transition-opacity duration-300 pointer-events-none"
+                        style={{
+                          background: isFront
+                            ? 'linear-gradient(to top, rgba(6,4,5,0.95) 8%, rgba(6,4,5,0.34) 48%, transparent 100%)'
+                            : 'rgba(6, 4, 5, 0.48)',
+                        }}
+                      />
 
-                  <div className="absolute inset-x-0 bottom-0 p-6 pointer-events-none">
-                    <p className="text-[10px] tracking-[0.24em] uppercase text-[#E0485A] mb-1">
-                      {person.role} · {person.ageLabel}
-                    </p>
-                    <h3 className="font-display text-3xl text-[#F3ECEA] leading-tight">
-                      {person.name}
-                    </h3>
-                    <p className="mt-2.5 font-display italic text-base text-[#F3ECEA]/90 leading-snug">
-                      {person.hookLine}
-                    </p>
-                  </div>
+                      {isFront && (
+                        <div className="absolute top-4 right-4 inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#060405]/75 border border-white/15 text-[9px] tracking-[0.2em] uppercase text-[#F06A78] pointer-events-none">
+                          <RotateCw className="w-2.5 h-2.5" aria-hidden="true" />
+                          <span>ÇEVİR</span>
+                        </div>
+                      )}
+
+                      <div className="absolute inset-x-0 bottom-0 p-6 pointer-events-none">
+                        <p className="text-[10px] tracking-[0.24em] uppercase text-[#E0485A] mb-1">
+                          {person.role} · {person.ageLabel}
+                        </p>
+                        <h3 className="font-display text-3xl text-[#F3ECEA] leading-tight">
+                          {person.name}
+                        </h3>
+                        <p className="mt-2.5 font-display italic text-base text-[#F3ECEA]/90 leading-snug">
+                          {person.hookLine}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* BACK FACE (Quizlet Dossier Reveal) */}
+                    <div
+                      style={{
+                        backfaceVisibility: 'hidden',
+                        WebkitBackfaceVisibility: 'hidden',
+                        transform: 'rotateY(180deg)',
+                        pointerEvents: cardFlipped ? 'auto' : 'none',
+                      }}
+                      className="absolute inset-0 rounded-[26px] overflow-hidden bg-gradient-to-b from-[#17080C] via-[#0C0507] to-[#060405] border border-[#B91C2E] shadow-[0_24px_60px_rgba(158,27,43,0.35)] p-6 flex flex-col justify-between"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-[10px] tracking-[0.22em] uppercase text-[#E0485A] truncate">
+                          {person.role} · {person.ageLabel}
+                        </p>
+                        <span className="inline-flex items-center gap-1 text-[9px] tracking-[0.2em] uppercase text-[#F06A78] shrink-0">
+                          <RotateCw className="w-3 h-3" aria-hidden="true" />
+                          <span>ÖN ÜZ</span>
+                        </span>
+                      </div>
+
+                      <div className="my-auto py-3">
+                        <h3 className="font-display text-3xl text-[#F3ECEA] leading-tight">
+                          {person.name}
+                        </h3>
+                        <p className="mt-1 text-xs text-[#A89C9E]">{person.characterName}</p>
+                        <div aria-hidden="true" className="h-px w-12 bg-[#B91C2E] my-3.5" />
+                        <p className="font-display italic text-base text-[#F06A78] leading-snug">
+                          {person.hookLine}
+                        </p>
+                        <p className="mt-3 text-xs leading-relaxed text-[#A89C9E]">
+                          {person.bio}
+                        </p>
+                      </div>
+
+                      <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10px] tracking-[0.16em] uppercase text-[#E0485A]/90 truncate">
+                          {person.keyScene}
+                        </span>
+                        <span className="text-[10px] tracking-[0.16em] uppercase text-[#A89C9E] shrink-0">
+                          Toxun & Çevir
+                        </span>
+                      </div>
+                    </div>
+                  </motion.div>
                 </motion.article>
               );
             })}
@@ -242,7 +408,7 @@ export function CastCrewSection() {
             </div>
 
             <div className="h-[2px] w-full bg-white/10 overflow-hidden">
-              {!isPaused && !isDragging && selectedPerson === null && (
+              {!isPaused && !isDragging && !isFlipped && (
                 <motion.div
                   key={`m-bar-${activeIndex}`}
                   initial={{ scaleX: 0 }}
@@ -256,17 +422,14 @@ export function CastCrewSection() {
           </div>
         </div>
 
-        {/* TABLET & DESKTOP: 3D Spatial Layered CoverFlow Stack */}
+        {/* TABLET & DESKTOP: 3D Spatial Layered CoverFlow + Quizlet 3D Card Flip */}
         <div
           className="hidden md:block"
           onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => {
-            setIsPaused(false);
-            resetCardTilt();
-          }}
+          onMouseLeave={() => setIsPaused(false)}
         >
           <div
-            style={{ perspective: '1400px' }}
+            style={{ perspective: '1500px' }}
             className="relative h-[520px] lg:h-[580px] w-full max-w-5xl mx-auto flex items-center justify-center select-none"
           >
             {filmConfig.cast.map((person, idx) => {
@@ -275,6 +438,7 @@ export function CastCrewSection() {
 
               const isFront = rel === 0;
               const isSide = Math.abs(rel) === 1;
+              const cardFlipped = isFront && isFlipped;
               const targetX = rel * 245;
               const targetScale = isFront ? 1 : isSide ? 0.84 : 0.72;
               const targetRotateY = rel * -14;
@@ -298,104 +462,183 @@ export function CastCrewSection() {
                   transition={STACK_SPRING}
                   className="absolute w-[340px] lg:w-[390px] aspect-[3/4]"
                 >
-                  <motion.article
+                  <motion.div
                     style={{
-                      x: isFront ? dragX : 0,
-                      rotate: isFront ? activeRotate : 0,
-                      rotateX: isFront && !isDragging ? tiltX : 0,
-                      rotateY: isFront && !isDragging ? tiltY : 0,
+                      x: isFront ? desktopDragX : 0,
+                      rotate: isFront ? desktopDragRotate : 0,
                       transformStyle: 'preserve-3d',
                     }}
-                    drag={isFront ? 'x' : false}
-                    dragConstraints={{ left: 0, right: 0 }}
-                    dragElastic={1}
-                    dragMomentum={false}
-                    onDragStart={isFront ? handleDragStart : undefined}
-                    onDrag={isFront ? handleDrag : undefined}
-                    onDragEnd={isFront ? handleDragEnd : undefined}
-                    whileDrag={isFront ? { scale: 1.02 } : undefined}
-                    onPointerMove={isFront ? handleCardPointerMove : undefined}
-                    onPointerLeave={isFront ? resetCardTilt : undefined}
-                    onClick={() => {
-                      if (isFront) {
-                        if (!didDragRef.current) setSelectedPerson(person);
-                      } else {
-                        resetCardTilt();
-                        setActiveIndex(idx);
-                      }
-                    }}
-                    className={`group relative w-full h-full rounded-[24px] overflow-hidden bg-[#0D0709] border shadow-[0_30px_70px_rgba(0,0,0,0.85)] ${
-                      isFront
-                        ? 'border-[#B91C2E] cursor-pointer shadow-[0_30px_80px_rgba(158,27,43,0.32)]'
-                        : 'border-white/12 cursor-pointer hover:border-white/30'
-                    }`}
+                    className="relative w-full h-full"
                   >
-                    <CinemaImage
-                      src={person.image}
-                      alt={`${person.name} — ${person.role}`}
-                      fallbackTitle={person.name}
-                      className={`w-full h-full object-cover object-top pointer-events-none transition-[filter] duration-500 ${
-                        isFront ? 'grayscale-0' : 'grayscale-[35%]'
-                      }`}
-                    />
-
-                    {/* Dynamic Specular Rim-Light Sheen */}
-                    {isFront && (
-                      <div
-                        aria-hidden="true"
-                        style={{
-                          background: `radial-gradient(380px circle at ${sheenPos.x}% ${sheenPos.y}%, rgba(224,72,90,0.22), transparent 65%)`,
-                        }}
-                        className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                      />
-                    )}
-
                     <div
-                      aria-hidden="true"
-                      className="absolute inset-0 pointer-events-none"
-                      style={{
-                        background: isFront
-                          ? 'linear-gradient(to top, rgba(6,4,5,0.95) 8%, rgba(6,4,5,0.28) 50%, transparent 100%)'
-                          : 'linear-gradient(to top, rgba(6,4,5,0.9) 10%, rgba(6,4,5,0.52) 100%)',
+                      role="button"
+                      tabIndex={isFront || isSide ? 0 : -1}
+                      onPointerDown={(e) => handleDesktopPointerDown(e, isFront)}
+                      onPointerMove={(e) => handleDesktopPointerMove(e, isFront, cardFlipped)}
+                      onPointerUp={handleDesktopPointerEnd}
+                      onPointerCancel={handleDesktopPointerEnd}
+                      onClick={() => {
+                        if (desktopDidDragRef.current) return;
+                        if (isFront) {
+                          setIsFlipped((prev) => !prev);
+                        } else {
+                          goToIndex(idx);
+                        }
                       }}
-                    />
-
-                    {isFront && (
-                      <div className="absolute top-5 right-5 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#060405]/80 border border-white/15 text-[10px] tracking-[0.2em] uppercase text-[#F06A78] opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
-                        <span>DOSYE</span>
-                        <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
-                      </div>
-                    )}
-
-                    <div className="absolute inset-x-0 bottom-0 p-7 pointer-events-none">
-                      <p className="text-[10px] tracking-[0.24em] uppercase text-[#E0485A] mb-1.5">
-                        {person.role} · {person.ageLabel}
-                      </p>
-                      <h3 className="font-display text-3xl lg:text-4xl text-[#F3ECEA] leading-tight">
-                        {person.name}
-                      </h3>
-                      <p
-                        className={`mt-3 font-display italic text-lg text-[#F3ECEA]/90 leading-snug transition-opacity duration-500 ${
-                          isFront ? 'opacity-100' : 'opacity-0'
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          if (isFront) setIsFlipped((prev) => !prev);
+                          else goToIndex(idx);
+                        }
+                      }}
+                      aria-label={
+                        isFront
+                          ? `${person.name} — ${cardFlipped ? 'ön üzü göstər' : 'kartı çevir və dosyenı gör'}`
+                          : `${person.name} kartını önə gətir`
+                      }
+                      className={`group relative block w-full h-full text-left select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0485A] rounded-[24px] ${
+                        isFront ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+                      }`}
+                    >
+                      <motion.div
+                        animate={{ rotateY: cardFlipped ? 180 : 0 }}
+                        transition={FLIP_SPRING}
+                        style={{ transformStyle: 'preserve-3d' }}
+                        className="relative w-full h-full"
+                      >
+                      {/* FRONT FACE */}
+                      <div
+                        style={{
+                          backfaceVisibility: 'hidden',
+                          WebkitBackfaceVisibility: 'hidden',
+                          transform: 'rotateY(0deg)',
+                          pointerEvents: cardFlipped ? 'none' : 'auto',
+                        }}
+                        className={`absolute inset-0 rounded-[24px] overflow-hidden bg-[#0D0709] border shadow-[0_30px_70px_rgba(0,0,0,0.85)] transition-colors duration-300 ${
+                          isFront
+                            ? 'border-[#B91C2E] group-hover:border-[#E0485A] shadow-[0_30px_80px_rgba(158,27,43,0.32)]'
+                            : 'border-white/12 hover:border-white/30'
                         }`}
                       >
-                        {person.hookLine}
-                      </p>
+                        <CinemaImage
+                          src={person.image}
+                          alt={`${person.name} — ${person.role}`}
+                          fallbackTitle={person.name}
+                          className={`w-full h-full object-cover object-top pointer-events-none transition-[filter] duration-500 ${
+                            isFront ? 'grayscale-0' : 'grayscale-[35%]'
+                          }`}
+                        />
+
+                        {isFront && (
+                          <div
+                            aria-hidden="true"
+                            style={{
+                              background: `radial-gradient(380px circle at ${sheenPos.x}% ${sheenPos.y}%, rgba(224,72,90,0.22), transparent 65%)`,
+                            }}
+                            className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                          />
+                        )}
+
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0 pointer-events-none"
+                          style={{
+                            background: isFront
+                              ? 'linear-gradient(to top, rgba(6,4,5,0.95) 8%, rgba(6,4,5,0.28) 50%, transparent 100%)'
+                              : 'linear-gradient(to top, rgba(6,4,5,0.9) 10%, rgba(6,4,5,0.52) 100%)',
+                          }}
+                        />
+
+                        {isFront && (
+                          <div className="absolute top-5 right-5 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#060405]/85 border border-[#E0485A]/45 group-hover:border-[#F06A78] text-[10px] tracking-[0.2em] uppercase text-[#F06A78] transition-colors pointer-events-none">
+                            <RotateCw className="w-3 h-3" aria-hidden="true" />
+                            <span>KARTI ÇEVİR</span>
+                          </div>
+                        )}
+
+                        <div className="absolute inset-x-0 bottom-0 p-7 pointer-events-none">
+                          <p className="text-[10px] tracking-[0.24em] uppercase text-[#E0485A] mb-1.5">
+                            {person.role} · {person.ageLabel}
+                          </p>
+                          <h3 className="font-display text-3xl lg:text-4xl text-[#F3ECEA] leading-tight">
+                            {person.name}
+                          </h3>
+                          <p
+                            className={`mt-3 font-display italic text-lg text-[#F3ECEA]/90 leading-snug transition-opacity duration-500 ${
+                              isFront ? 'opacity-100' : 'opacity-0'
+                            }`}
+                          >
+                            {person.hookLine}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* BACK FACE (Quizlet-Style Flip Card Back) */}
+                      <div
+                        style={{
+                          backfaceVisibility: 'hidden',
+                          WebkitBackfaceVisibility: 'hidden',
+                          transform: 'rotateY(180deg)',
+                          pointerEvents: cardFlipped ? 'auto' : 'none',
+                        }}
+                        className="absolute inset-0 rounded-[24px] overflow-hidden bg-gradient-to-b from-[#17080C] via-[#0C0507] to-[#060405] border border-[#B91C2E] shadow-[0_30px_80px_rgba(158,27,43,0.4)] p-7 lg:p-8 flex flex-col justify-between"
+                      >
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -top-24 -right-24 w-56 h-56 rounded-full"
+                          style={{
+                            background:
+                              'radial-gradient(circle, rgba(224,72,90,0.16), transparent 70%)',
+                          }}
+                        />
+
+                        <div className="relative z-10 flex items-center justify-between gap-2">
+                          <p className="text-[10px] tracking-[0.24em] uppercase text-[#E0485A] truncate">
+                            {person.role} · {person.ageLabel}
+                          </p>
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#060405]/70 border border-white/15 text-[9px] tracking-[0.2em] uppercase text-[#F06A78] shrink-0">
+                            <RotateCw className="w-2.5 h-2.5" aria-hidden="true" />
+                            <span>ÖN ÜZ</span>
+                          </span>
+                        </div>
+
+                        <div className="relative z-10 my-auto py-4">
+                          <h3 className="font-display text-3xl lg:text-4xl text-[#F3ECEA] leading-tight">
+                            {person.name}
+                          </h3>
+                          <p className="mt-1 text-xs text-[#A89C9E]">{person.characterName}</p>
+                          <div aria-hidden="true" className="h-px w-14 bg-[#B91C2E] my-4" />
+                          <p className="font-display italic text-lg text-[#F06A78] leading-snug">
+                            {person.hookLine}
+                          </p>
+                          <p className="mt-4 text-sm leading-relaxed text-[#A89C9E]">
+                            {person.bio}
+                          </p>
+                        </div>
+
+                        <div className="relative z-10 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
+                          <span className="font-mono text-[10px] tracking-[0.18em] uppercase text-[#E0485A]/90 truncate">
+                            {person.keyScene}
+                          </span>
+                          <span className="text-[10px] tracking-[0.18em] uppercase text-[#A89C9E] shrink-0">
+                            Geri Çevir ↻
+                          </span>
+                        </div>
+                      </div>
+                      </motion.div>
                     </div>
-                  </motion.article>
+                  </motion.div>
                 </motion.div>
               );
             })}
           </div>
 
           <div className="mt-8 max-w-4xl mx-auto space-y-5">
-            <div className="flex items-center justify-center gap-6">
+            <div className="flex flex-wrap items-center justify-center gap-5">
               <button
                 type="button"
-                onClick={() => {
-                  resetCardTilt();
-                  goPrev();
-                }}
+                onClick={goPrev}
                 aria-label="Əvvəlki obraz"
                 className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-white/15 text-[#F3ECEA] hover:border-[#E0485A] hover:text-[#F06A78] transition-colors cursor-pointer shrink-0"
               >
@@ -413,10 +656,7 @@ export function CastCrewSection() {
 
               <button
                 type="button"
-                onClick={() => {
-                  resetCardTilt();
-                  goNext();
-                }}
+                onClick={goNext}
                 aria-label="Növbəti obraz"
                 className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-white/15 text-[#F3ECEA] hover:border-[#E0485A] hover:text-[#F06A78] transition-colors cursor-pointer shrink-0"
               >
@@ -425,7 +665,7 @@ export function CastCrewSection() {
             </div>
 
             <div className="h-[2px] w-48 mx-auto bg-white/10 overflow-hidden">
-              {!isPaused && !isDragging && selectedPerson === null && (
+              {!isPaused && !isDragging && !isFlipped && (
                 <motion.div
                   key={`d-bar-${activeIndex}`}
                   initial={{ scaleX: 0 }}
@@ -444,10 +684,7 @@ export function CastCrewSection() {
                   <button
                     key={person.id}
                     type="button"
-                    onClick={() => {
-                      resetCardTilt();
-                      setActiveIndex(idx);
-                    }}
+                    onClick={() => goToIndex(idx)}
                     className={`py-1.5 text-[11px] tracking-[0.18em] uppercase transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       active ? 'text-[#F06A78] font-medium' : 'text-[#A89C9E]/75 hover:text-[#F3ECEA]'
                     }`}
@@ -466,79 +703,6 @@ export function CastCrewSection() {
           </div>
         </div>
       </div>
-
-      {/* Character & Creator Editorial Dossier Modal */}
-      <AnimatePresence>
-        {selectedPerson && (
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label={`${selectedPerson.name} dosyası`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setSelectedPerson(null)}
-            className="fixed inset-0 z-50 bg-[#040203]/92 backdrop-blur-sm flex items-center justify-center p-5"
-          >
-            <motion.div
-              initial={{ opacity: 0, y: 18, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-2xl bg-[#0D0709] border border-[#9E1B2B]/65 overflow-hidden grid grid-cols-1 sm:grid-cols-12"
-            >
-              <button
-                type="button"
-                onClick={() => setSelectedPerson(null)}
-                aria-label="Bağla"
-                className="absolute top-3 right-3 z-10 min-h-[40px] min-w-[40px] inline-flex items-center justify-center bg-[#060405]/80 text-[#A89C9E] hover:text-[#F3ECEA] cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-
-              <div className="sm:col-span-5 aspect-[3/4] sm:aspect-auto bg-[#060405]">
-                <CinemaImage
-                  src={selectedPerson.image}
-                  alt={selectedPerson.name}
-                  className="w-full h-full object-cover object-top"
-                />
-              </div>
-
-              <div className="sm:col-span-7 p-7 sm:p-9 flex flex-col justify-between space-y-6">
-                <div>
-                  <p className="text-[10px] tracking-[0.26em] uppercase text-[#E0485A]">
-                    {selectedPerson.role} · {selectedPerson.ageLabel}
-                  </p>
-                  <h3 className="mt-2 font-display text-3xl sm:text-4xl text-[#F3ECEA]">
-                    {selectedPerson.name}
-                  </h3>
-                  <p className="mt-1 text-xs text-[#A89C9E]">{selectedPerson.characterName}</p>
-                  <p className="mt-4 font-display italic text-xl text-[#F06A78]">
-                    {selectedPerson.hookLine}
-                  </p>
-                  <p className="mt-5 text-sm leading-relaxed text-[#A89C9E]">
-                    {selectedPerson.bio}
-                  </p>
-                </div>
-
-                <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-4">
-                  <span className="font-mono text-[10px] tracking-[0.2em] uppercase text-[#A89C9E]">
-                    {selectedPerson.keyScene}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedPerson(null)}
-                    className="min-h-[40px] px-5 border border-[#B91C2E]/60 hover:bg-[#9E1B2B] hover:text-[#F3ECEA] text-[#F06A78] text-[10px] tracking-[0.22em] uppercase transition-colors cursor-pointer"
-                  >
-                    Bağla
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </section>
   );
 }

@@ -63,7 +63,7 @@ export function TrailerSection({ onOpenTrailer }: TrailerSectionProps) {
               });
             }}
             aria-label={`${filmConfig.meta.title} rəsmi treyleri izlə`}
-            className="group relative block w-full aspect-[16/9] sm:aspect-[2.3/1] overflow-hidden bg-[#060405] border border-[#9E1B2B]/50 hover:border-[#E0485A]/80 shadow-[0_28px_80px_rgba(0,0,0,0.75)] hover:shadow-[0_30px_90px_rgba(158,27,43,0.35)] text-left cursor-pointer transition-[border-color,box-shadow] duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0485A]"
+            className="group relative block w-full aspect-[16/9] sm:aspect-[2.3/1] rounded-2xl overflow-hidden bg-[#060405] border border-[#9E1B2B]/50 hover:border-[#E0485A]/80 shadow-[0_28px_80px_rgba(0,0,0,0.75)] hover:shadow-[0_30px_90px_rgba(158,27,43,0.35)] text-left cursor-pointer transition-[border-color,box-shadow] duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0485A]"
           >
             <CinemaImage
               src={filmConfig.media.trailerPoster}

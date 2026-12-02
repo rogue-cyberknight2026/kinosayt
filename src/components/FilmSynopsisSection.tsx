@@ -41,15 +41,15 @@ export function FilmSynopsisSection() {
                 style={{ transformOrigin: 'left' }}
                 className="w-32 anamorphic-line h-px mb-5"
               />
-              <motion.p
+              <motion.blockquote
                 initial={{ opacity: 0, x: -10 }}
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true, amount: 0.5 }}
                 transition={{ duration: 0.8, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                className="font-display italic text-xl sm:text-2xl text-[#F06A78]/95"
+                className="border-l-2 border-[#B91C2E] pl-5 py-2 bg-gradient-to-r from-[#9E1B2B]/12 to-transparent font-display italic text-xl sm:text-2xl text-[#F06A78]/95"
               >
                 {filmConfig.story.internalQuote}
-              </motion.p>
+              </motion.blockquote>
             </div>
           </motion.div>
 
@@ -70,7 +70,7 @@ export function FilmSynopsisSection() {
                   y: ((e.clientY - rect.top) / rect.height) * 100,
                 });
               }}
-              className="group relative aspect-[16/10] w-full overflow-hidden bg-[#0D0709] border border-[#9E1B2B]/50 hover:border-[#E0485A]/75 shadow-[0_30px_80px_rgba(0,0,0,0.72)] transition-colors duration-500"
+              className="group relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-[#0D0709] border border-[#9E1B2B]/50 hover:border-[#E0485A]/80 shadow-[0_30px_80px_rgba(0,0,0,0.72)] hover:shadow-[0_30px_90px_rgba(158,27,43,0.28)] transition-[border-color,box-shadow] duration-500"
             >
               <CinemaImage
                 src={leadFrame.image}

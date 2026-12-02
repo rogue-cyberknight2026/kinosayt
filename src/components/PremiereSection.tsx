@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  BellRing,
   Check,
   Clock,
   Copy,
@@ -8,6 +9,7 @@ import {
   Search,
   Sparkles,
   Ticket,
+  Users,
   X,
 } from 'lucide-react';
 import { filmConfig } from '../config/filmConfig';
@@ -27,6 +29,12 @@ import {
   subscribeSeatAvailability,
   summarizeTierNames,
 } from '../lib/ticketingService';
+import {
+  joinPremiereWaitlist,
+  readLocalJoinedFlag,
+  subscribePremiereWaitlistCount,
+  verifyVisitorJoinedState,
+} from '../lib/waitlistService';
 import { QrTicketCard } from './QrTicketCard';
 
 interface CountdownParts {
@@ -101,12 +109,35 @@ export function PremiereSection() {
   const [lookupOrderStatus, setLookupOrderStatus] = useState<OrderStatusDoc | null>(null);
   const [lookupTicket, setLookupTicket] = useState<DigitalTicketDoc | null>(null);
 
+  // Real-time premiere waitlist counter
+  const [waitingCount, setWaitingCount] = useState<number | null>(null);
+  const [hasJoinedWaitlist, setHasJoinedWaitlist] = useState<boolean>(() => readLocalJoinedFlag());
+  const [waitlistBusy, setWaitlistBusy] = useState(false);
+  const [waitlistError, setWaitlistError] = useState('');
+
   useEffect(() => {
     const timer = window.setInterval(() => {
       setCountdown(getCountdown(filmConfig.premiere.targetIsoDate));
       setNowMs(Date.now());
     }, 1000);
     return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const unsub = subscribePremiereWaitlistCount((count) => {
+      if (active) setWaitingCount(count);
+    });
+    verifyVisitorJoinedState()
+      .then((joined) => {
+        if (active && joined) setHasJoinedWaitlist(true);
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+      unsub();
+    };
   }, []);
 
   useEffect(() => {
@@ -318,6 +349,21 @@ export function PremiereSection() {
     }
   };
 
+  const handleJoinWaitlist = async () => {
+    if (hasJoinedWaitlist || waitlistBusy) return;
+    setWaitlistBusy(true);
+    setWaitlistError('');
+    try {
+      const nextCount = await joinPremiereWaitlist();
+      setWaitingCount(nextCount);
+      setHasJoinedWaitlist(true);
+    } catch {
+      setWaitlistError('Qeydiyyat zamanı bağlantı xətası baş verdi. Yenidən cəhd edin.');
+    } finally {
+      setWaitlistBusy(false);
+    }
+  };
+
   const countdownUnits = [
     { label: 'GÜN', value: String(countdown.days).padStart(3, '0') },
     { label: 'SAAT', value: String(countdown.hours).padStart(2, '0') },
@@ -397,7 +443,73 @@ export function PremiereSection() {
             ))}
           </div>
 
-          <div className="mt-11 flex flex-wrap items-center justify-center gap-4">
+          {/* Real-time Premiere Waiting Counter */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.7, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
+            className="mt-6 max-w-2xl mx-auto rounded-2xl bg-[#0D0709]/90 backdrop-blur-sm border border-[#9E1B2B]/40 px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-left shadow-[0_12px_36px_rgba(0,0,0,0.45)]"
+          >
+            <div className="flex items-center gap-3.5">
+              <div className="relative w-11 h-11 rounded-xl bg-[#9E1B2B]/18 border border-[#9E1B2B]/50 flex items-center justify-center shrink-0">
+                <Users className="w-5 h-5 text-[#E0485A]" aria-hidden="true" />
+                <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#4ADE80] opacity-70" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#4ADE80] ring-2 ring-[#0D0709]" />
+                </span>
+              </div>
+
+              <div>
+                <div className="flex items-baseline gap-2 flex-wrap">
+                  <motion.span
+                    key={waitingCount ?? 'loading'}
+                    initial={{ opacity: 0.5, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.25 }}
+                    className="font-display text-2xl sm:text-3xl text-[#F3ECEA] tabular-nums"
+                  >
+                    {waitingCount === null ? '—' : waitingCount.toLocaleString('az-AZ')}
+                  </motion.span>
+                  <span className="text-sm text-[#E5DADC]">
+                    {waitingCount === 0
+                      ? 'nəfər — ilk gözləyən sən ol'
+                      : 'nəfər premyeranı gözləyir'}
+                  </span>
+                </div>
+                <p className="font-mono text-[9px] tracking-[0.22em] uppercase text-[#A89C9E]/80 mt-0.5">
+                  CANLI SAYĞAC · REAL VAXTDA YENİLƏNİR
+                </p>
+              </div>
+            </div>
+
+            <div className="shrink-0 w-full sm:w-auto flex flex-col items-center sm:items-end">
+              {hasJoinedWaitlist ? (
+                <div className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[42px] px-5 rounded-xl bg-[#0B2215] border border-[#16A34A]/55 text-[#86EFAC] font-mono text-[10px] tracking-[0.18em] uppercase">
+                  <Check className="w-3.5 h-3.5 text-[#4ADE80]" aria-hidden="true" />
+                  <span>Gözləyənlər sırasındasan</span>
+                </div>
+              ) : (
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  disabled={waitlistBusy}
+                  onClick={() => void handleJoinWaitlist()}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[42px] px-5 rounded-xl bg-[#1D080D] hover:bg-[#9E1B2B] border border-[#E0485A]/55 text-[#F3ECEA] font-mono text-[10px] tracking-[0.18em] uppercase transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  <BellRing className="w-3.5 h-3.5 text-[#E0485A]" aria-hidden="true" />
+                  <span>{waitlistBusy ? 'Qeyd edilir...' : 'Mən də gözləyirəm'}</span>
+                </motion.button>
+              )}
+            </div>
+          </motion.div>
+
+          {waitlistError && (
+            <p className="mt-2 text-xs text-[#FCA5A5] text-center">{waitlistError}</p>
+          )}
+
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
             <motion.button
               type="button"
               whileHover={{ y: -2, scale: 1.02 }}
@@ -429,6 +541,14 @@ export function PremiereSection() {
               <Search className="w-4 h-4" aria-hidden="true" />
               <span>Sifarişi / Bileti Yoxla</span>
             </motion.button>
+          </div>
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-mono text-[10px] tracking-[0.2em] uppercase text-[#A89C9E]/80">
+            <span>{filmConfig.premiere.venue}</span>
+            <span aria-hidden="true" className="text-[#E0485A]">·</span>
+            <span>3 Seans · 14:00 / 16:30 / 19:00</span>
+            <span aria-hidden="true" className="text-[#E0485A]">·</span>
+            <span>Rəqəmsal QR Bilet</span>
           </div>
         </motion.div>
       </div>
@@ -756,8 +876,8 @@ export function PremiereSection() {
                           Ödənişiniz Təsdiqləndi — QR Biletiniz Hazırdır!
                         </p>
                         <p className="text-xs text-[#D1FAE5]/85 mt-0.5">
-                          Bilet linkini kopyalayın və ya QR kodu telefonunuza yükləyin. Qapıda bu QR
-                          kod skan ediləcək.
+                          Bilet linkini kopyalayın və ya poster biletinizi telefonunuza yükləyin.
+                          Qapıda üzərindəki QR kod skan ediləcək.
                         </p>
                       </div>
                     </div>

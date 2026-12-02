@@ -12,6 +12,7 @@ import { CastCrewSection } from './components/CastCrewSection';
 import { GallerySection } from './components/GallerySection';
 import { PremiereSection } from './components/PremiereSection';
 import { Footer } from './components/Footer';
+import { FilmChatbot } from './components/FilmChatbot';
 import { AdminPanelModal } from './components/AdminPanelModal';
 import { GateScannerModal } from './components/GateScannerModal';
 import { QrTicketCard } from './components/QrTicketCard';
@@ -187,7 +188,7 @@ export default function App() {
             onComplete={handleIntroComplete}
           />
 
-          <Navbar introActive={showIntro} />
+          <Navbar introActive={showIntro} trailerOpen={trailerOpen} />
 
           <main>
             <HeroSection introDone={introDone} onWatchTrailer={() => openTrailer(0)} />
@@ -200,6 +201,8 @@ export default function App() {
           </main>
 
           <Footer />
+
+          <FilmChatbot hidden={showIntro || trailerOpen || publicTicketOpen} />
 
           <TrailerModal
             isOpen={trailerOpen}

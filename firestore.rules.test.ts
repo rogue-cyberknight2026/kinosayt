@@ -79,7 +79,7 @@ export const DIRTY_DOZEN_CASES = [
   },
   {
     id: 11,
-    name: 'Public user listing /tickets to scrape valid IDs',
+    name: 'Public user listing /tickets or /waitlistEntries to scrape IDs',
     collection: 'tickets',
     operation: 'list',
     expected: 'PERMISSION_DENIED',
@@ -89,6 +89,14 @@ export const DIRTY_DOZEN_CASES = [
     name: 'Oversized document ID poisoning (>128 chars)',
     collection: 'orders',
     operation: 'create',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 13,
+    name: 'Public user inflating /filmStats/premiereWaitlist waitingCount by +100 or -1',
+    collection: 'filmStats',
+    operation: 'update',
+    payload: { waitingCount: 9999 },
     expected: 'PERMISSION_DENIED',
   },
 ] as const;

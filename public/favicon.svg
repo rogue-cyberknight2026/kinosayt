@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <radialGradient id="abyss" cx="50%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#3A0912" />
+      <stop offset="65%" stop-color="#110508" />
+      <stop offset="100%" stop-color="#060304" />
+    </radialGradient>
+    <linearGradient id="crimsonRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E0485A" />
+      <stop offset="50%" stop-color="#9E1B2B" />
+      <stop offset="100%" stop-color="#4A0912" />
+    </linearGradient>
+    <linearGradient id="ivoryU" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F7F1EF" />
+      <stop offset="100%" stop-color="#D6C6C9" />
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian rounded cinema plate -->
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#abyss)" stroke="url(#crimsonRim)" stroke-width="2.5" />
+
+  <!-- Subtle 35mm film perforations -->
+  <rect x="8" y="14" width="3.5" height="5" rx="1" fill="#9E1B2B" fill-opacity="0.75" />
+  <rect x="8" y="29.5" width="3.5" height="5" rx="1" fill="#9E1B2B" fill-opacity="0.75" />
+  <rect x="8" y="45" width="3.5" height="5" rx="1" fill="#9E1B2B" fill-opacity="0.75" />
+
+  <rect x="52.5" y="14" width="3.5" height="5" rx="1" fill="#9E1B2B" fill-opacity="0.75" />
+  <rect x="52.5" y="29.5" width="3.5" height="5" rx="1" fill="#9E1B2B" fill-opacity="0.75" />
+  <rect x="52.5" y="45" width="3.5" height="5" rx="1" fill="#9E1B2B" fill-opacity="0.75" />
+
+  <!-- Sculpted UÇURUM "U" monogram -->
+  <path
+    d="M20.5 16.5V34.5C20.5 41.4 25.4 46.5 32 46.5C38.6 46.5 43.5 41.4 43.5 34.5V16.5"
+    stroke="url(#ivoryU)"
+    stroke-width="6.5"
+    stroke-linecap="round"
+  />
+
+  <!-- Glowing crimson abyss horizon bar -->
+  <rect x="24" y="51.5" width="16" height="2.6" rx="1.3" fill="#E0485A" />
+</svg>

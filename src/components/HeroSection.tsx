@@ -197,7 +197,7 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
                 : { opacity: 0, y: 24, letterSpacing: '0.14em' }
             }
             transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.14 }}
-            className="font-display text-[clamp(3.8rem,9.5vw,8.6rem)] font-normal leading-[0.88] text-[#F3ECEA] text-balance"
+            className="font-display text-[clamp(3.8rem,9.5vw,8.6rem)] font-normal leading-[0.88] text-[#F3ECEA] text-balance drop-shadow-[0_14px_42px_rgba(0,0,0,0.85)]"
           >
             {filmConfig.meta.title}
           </motion.h1>
@@ -397,8 +397,11 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
           initial={{ opacity: 0 }}
           animate={introDone ? { opacity: 1 } : { opacity: 0 }}
           transition={{ delay: 0.9, duration: 0.8 }}
-          className="hidden lg:flex flex-col items-end gap-6 pb-2"
+          className="hidden lg:flex flex-col items-end gap-5 pb-2"
         >
+          <span className="px-3 py-1 rounded-full border border-[#E0485A]/35 bg-[#0D0709]/80 backdrop-blur-sm font-mono text-[10px] tracking-[0.22em] uppercase text-[#F06A78]">
+            PREMYERA · {filmConfig.premiere.date}
+          </span>
           <p className="font-mono text-[10px] tracking-[0.26em] uppercase text-[#A89C9E]/75">
             SƏHNƏ 42 · SON YOL
           </p>

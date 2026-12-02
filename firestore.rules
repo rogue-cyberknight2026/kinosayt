@@ -189,6 +189,24 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidPremiereStats(data) {
+      return data.keys().hasAll(['waitingCount', 'updatedAt'])
+        && data.keys().hasOnly(['waitingCount', 'updatedAt'])
+        && data.waitingCount is int
+        && data.waitingCount >= 0
+        && data.waitingCount <= 10000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWaitlistEntry(data) {
+      return data.keys().hasAll(['token', 'createdAt'])
+        && data.keys().hasOnly(['token', 'createdAt'])
+        && isValidId(data.token)
+        && data.token.size() >= 12
+        && data.token.size() <= 64
+        && data.createdAt is timestamp;
+    }
+
     // Connection diagnostic check
     match /test/connection {
       allow get: if true;
@@ -361,6 +379,41 @@ service cloud.firestore {
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt;
       allow delete: if isValidId(staffKey) && isAdmin() && staffKey != request.auth.uid;
+    }
+
+    // Aggregate premiere anticipation counter (zero PII; strict +1 atomic increment)
+    match /filmStats/{statId} {
+      allow get: if isValidId(statId) && statId == 'premiereWaitlist';
+      allow list: if false;
+      allow create: if isValidId(statId)
+        && statId == 'premiereWaitlist'
+        && isValidPremiereStats(incoming())
+        && incoming().waitingCount == 1
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(statId)
+        && statId == 'premiereWaitlist'
+        && isValidPremiereStats(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            incoming().waitingCount == existing().waitingCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['waitingCount', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(statId) && isAdmin();
+    }
+
+    // Deduplicated zero-PII waitlist entry per visitor token
+    match /waitlistEntries/{visitorToken} {
+      allow get: if isValidId(visitorToken);
+      allow list: if isAdmin();
+      allow create: if isValidId(visitorToken)
+        && isValidWaitlistEntry(incoming())
+        && incoming().token == visitorToken
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/filmStats/premiereWaitlist);
+      allow update, delete: if isValidId(visitorToken) && isAdmin();
     }
   }
 }

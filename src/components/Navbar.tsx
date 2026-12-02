@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import { Menu, X } from 'lucide-react';
 import { filmConfig } from '../config/filmConfig';
+import { CinemaAudioPlayer } from './CinemaAudioPlayer';
 
 const NAV_ITEMS = [
   { id: 'film', label: 'FİLM HAQQINDA' },
@@ -13,9 +14,10 @@ const NAV_ITEMS = [
 
 interface NavbarProps {
   introActive: boolean;
+  trailerOpen: boolean;
 }
 
-export function Navbar({ introActive }: NavbarProps) {
+export function Navbar({ introActive, trailerOpen }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [activeId, setActiveId] = useState<string>('film');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -114,8 +116,10 @@ export function Navbar({ introActive }: NavbarProps) {
           })}
         </nav>
 
-        {/* Zone 3: Single minimal action */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Zone 3: Minimal soundtrack control & ticket action */}
+        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <CinemaAudioPlayer trailerOpen={trailerOpen} />
+
           <button
             type="button"
             onClick={() => scrollToSection('premyera')}

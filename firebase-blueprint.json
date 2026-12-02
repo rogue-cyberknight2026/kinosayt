@@ -279,6 +279,38 @@
         }
       },
       "required": ["uid", "accessCode", "displayName", "role", "createdAt"]
+    },
+    "PremiereWaitlistStats": {
+      "title": "PremiereWaitlistStats",
+      "description": "Aggregate non-PII live counter of visitors waiting for the film premiere.",
+      "type": "object",
+      "properties": {
+        "waitingCount": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["waitingCount", "updatedAt"]
+    },
+    "WaitlistEntry": {
+      "title": "WaitlistEntry",
+      "description": "Zero-PII visitor anticipation registration keyed by client-generated random token.",
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["token", "createdAt"]
     }
   },
   "firestore": {
@@ -305,6 +337,14 @@
     "/staff/{staffKey}": {
       "schema": { "$ref": "#/entities/StaffMember" },
       "description": "RBAC roster for Admins and Door Gatekeepers keyed by UID."
+    },
+    "/filmStats/{statId}": {
+      "schema": { "$ref": "#/entities/PremiereWaitlistStats" },
+      "description": "Publicly readable aggregate premiere anticipation counter (/filmStats/premiereWaitlist)."
+    },
+    "/waitlistEntries/{visitorToken}": {
+      "schema": { "$ref": "#/entities/WaitlistEntry" },
+      "description": "Deduplicated zero-PII waitlist tokens ensuring one increment per visitor."
     }
   }
 }

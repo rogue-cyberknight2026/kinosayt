@@ -6,6 +6,7 @@
 3. Only verified Admins (`h3sn.cybersec@gmail.com` or `/staff` role `admin` with `email_verified == true`) can list or read `/orders`, approve payments, issue `/tickets`, or cancel orders.
 4. Digital tickets (`/tickets/{ticketId}`) contain no phone or email PII, use unguessable `ticketId` + `qrToken`, cannot be listed by the public, and once `status == 'used'`, gatekeepers cannot revert status back to `'valid'`.
 5. Only Admins can manage `/settings/booking` or `/staff/{staffKey}` RBAC records.
+6. The live premiere waitlist counter (`/filmStats/premiereWaitlist`) contains zero PII, cannot be listed, initializes at `1`, and can only be incremented by exact `+1` alongside a new `/waitlistEntries/{visitorToken}` document.
 
 ## 2. Dirty Dozen Adversarial Payloads (Expected: PERMISSION_DENIED)
 1. Unauthenticated `list` on `/orders` (PII scraping attempt).
@@ -18,5 +19,5 @@
 8. Unverified email spoof (`email: "h3sn.cybersec@gmail.com", email_verified: false`) attempting Admin read/write.
 9. Gatekeeper (`role: "gate"`) attempting to `update` `/tickets/{ticketId}` from `status: "used"` back to `status: "valid"` (anti-reuse bypass).
 10. Gatekeeper (`role: "gate"`) attempting to `update` `qrToken` or `seats` during check-in.
-11. Public user attempting `list` on `/tickets` to harvest valid ticket IDs.
-12. Public user attempting to inject oversized 10KB string into `paymentCode` or document ID path variable.
+11. Public user attempting `list` on `/tickets` or `/waitlistEntries` to harvest IDs/tokens.
+12. Public user attempting to jump `/filmStats/premiereWaitlist` `waitingCount` by `+100` or `-1` instead of strict `+1` atomic increment.

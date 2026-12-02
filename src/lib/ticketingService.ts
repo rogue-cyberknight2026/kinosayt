@@ -517,6 +517,17 @@ export async function approveOrderAndIssueTicket(order: TicketOrderDoc): Promise
 }
 
 export async function cancelOrderAndReleaseSeats(order: TicketOrderDoc): Promise<void> {
+  const [seatChecks, orderStatusSnap] = await Promise.all([
+    Promise.all(
+      order.seats.map(async (seatId) => {
+        const ref = doc(db, 'seatAvailability', `${order.showtimeId}_${seatId}`);
+        const snap = await getDocFromServer(ref);
+        return { ref, snap };
+      })
+    ),
+    getDocFromServer(doc(db, 'orderStatus', order.paymentCode)),
+  ]);
+
   const batch = writeBatch(db);
 
   batch.update(doc(db, 'orders', order.paymentCode), {
@@ -524,19 +535,84 @@ export async function cancelOrderAndReleaseSeats(order: TicketOrderDoc): Promise
     updatedAt: serverTimestamp(),
   });
 
-  batch.update(doc(db, 'orderStatus', order.paymentCode), {
-    status: 'cancelled',
-    updatedAt: serverTimestamp(),
-  });
+  if (orderStatusSnap.exists()) {
+    batch.update(doc(db, 'orderStatus', order.paymentCode), {
+      status: 'cancelled',
+      updatedAt: serverTimestamp(),
+    });
+  } else {
+    batch.set(doc(db, 'orderStatus', order.paymentCode), {
+      orderCode: order.paymentCode,
+      status: 'cancelled',
+      ticketId: order.ticketId || '',
+      updatedAt: serverTimestamp(),
+    });
+  }
 
-  for (const seatId of order.seats) {
-    batch.delete(doc(db, 'seatAvailability', `${order.showtimeId}_${seatId}`));
+  for (const { ref, snap } of seatChecks) {
+    if (snap.exists()) {
+      const lock = snap.data() as SeatLockDoc;
+      if (lock.orderCode === order.paymentCode) {
+        batch.delete(ref);
+      }
+    }
   }
 
   if (order.ticketId) {
     batch.update(doc(db, 'tickets', order.ticketId), {
       status: 'cancelled',
     });
+  }
+
+  try {
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `orders/${order.paymentCode}`);
+  }
+}
+
+export async function expireOrderAndReleaseSeats(order: TicketOrderDoc): Promise<void> {
+  if (order.status !== 'pending') return;
+
+  const [seatChecks, orderStatusSnap] = await Promise.all([
+    Promise.all(
+      order.seats.map(async (seatId) => {
+        const ref = doc(db, 'seatAvailability', `${order.showtimeId}_${seatId}`);
+        const snap = await getDocFromServer(ref);
+        return { ref, snap };
+      })
+    ),
+    getDocFromServer(doc(db, 'orderStatus', order.paymentCode)),
+  ]);
+
+  const batch = writeBatch(db);
+
+  batch.update(doc(db, 'orders', order.paymentCode), {
+    status: 'cancelled',
+    updatedAt: serverTimestamp(),
+  });
+
+  if (orderStatusSnap.exists()) {
+    batch.update(doc(db, 'orderStatus', order.paymentCode), {
+      status: 'cancelled',
+      updatedAt: serverTimestamp(),
+    });
+  } else {
+    batch.set(doc(db, 'orderStatus', order.paymentCode), {
+      orderCode: order.paymentCode,
+      status: 'cancelled',
+      ticketId: '',
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  for (const { ref, snap } of seatChecks) {
+    if (snap.exists()) {
+      const lock = snap.data() as SeatLockDoc;
+      if (lock.orderCode === order.paymentCode) {
+        batch.delete(ref);
+      }
+    }
   }
 
   try {

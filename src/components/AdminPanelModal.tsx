@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   ArrowLeft,
@@ -37,6 +37,7 @@ import {
   claimInitialAdminAccount,
   createStaffWithCredentials,
   DigitalTicketDoc,
+  expireOrderAndReleaseSeats,
   fetchTicketById,
   formatAzeTimestamp,
   getBookingSettings,
@@ -102,6 +103,7 @@ export function AdminPanelModal({
   const [tickets, setTickets] = useState<DigitalTicketDoc[]>([]);
   const [staffRoster, setStaffRoster] = useState<StaffMemberDoc[]>([]);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const autoExpiringRef = useRef<Set<string>>(new Set());
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<OrderFilter>('all');
@@ -188,6 +190,27 @@ export function AdminPanelModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, previewTicket]);
 
+  useEffect(() => {
+    if (!isOpen || role !== 'admin' || orders.length === 0) return;
+
+    const expiredPending = orders.filter(
+      (o) =>
+        o.status === 'pending' &&
+        o.holdExpiresAt &&
+        o.holdExpiresAt.toMillis() <= nowMs &&
+        !autoExpiringRef.current.has(o.paymentCode)
+    );
+
+    if (expiredPending.length === 0) return;
+
+    expiredPending.forEach((order) => {
+      autoExpiringRef.current.add(order.paymentCode);
+      expireOrderAndReleaseSeats(order).catch(() => {
+        autoExpiringRef.current.delete(order.paymentCode);
+      });
+    });
+  }, [isOpen, role, orders, nowMs]);
+
   const kpis = useMemo(() => {
     const soldSeats = seatLocks.filter((s) => s.status === 'sold').length;
     const activeHeldSeats = seatLocks.filter(
@@ -196,7 +219,9 @@ export function AdminPanelModal({
     const totalRevenueAzn = orders
       .filter((o) => o.status === 'approved')
       .reduce((sum, o) => sum + (Number(o.totalAmount) || 0), 0);
-    const pendingCount = orders.filter((o) => o.status === 'pending').length;
+    const pendingCount = orders.filter(
+      (o) => o.status === 'pending' && (!o.holdExpiresAt || o.holdExpiresAt.toMillis() > nowMs)
+    ).length;
     return {
       totalCapacity: TOTAL_HALL_CAPACITY,
       soldSeats,
@@ -813,7 +838,7 @@ export function AdminPanelModal({
                                   <Clock className="w-3 h-3" aria-hidden="true" />
                                   {holdMsLeft > 0
                                     ? `Bron qalır: ${formatCountdownMs(holdMsLeft)}`
-                                    : 'Bron vaxtı bitib'}
+                                    : 'Bron vaxtı bitib · Ləğv edilir...'}
                                 </span>
                               )}
 
@@ -825,9 +850,14 @@ export function AdminPanelModal({
                               )}
 
                               {order.status === 'cancelled' && (
-                                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] px-2.5 py-0.5 border border-white/15 text-[#A89C9E]">
+                                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] px-2.5 py-0.5 border border-[#DC2626]/35 text-[#FCA5A5]/90 bg-[#DC2626]/10">
                                   <XCircle className="w-3 h-3" aria-hidden="true" />
-                                  Ləğv edilib
+                                  {!order.ticketId &&
+                                  order.holdExpiresAt &&
+                                  order.updatedAt &&
+                                  order.updatedAt.toMillis() >= order.holdExpiresAt.toMillis()
+                                    ? 'Ləğv edilib (Bron vaxtı bitib)'
+                                    : 'Ləğv edilib'}
                                 </span>
                               )}
 
@@ -880,7 +910,7 @@ export function AdminPanelModal({
 
                           {/* Order Actions */}
                           <div className="flex flex-wrap items-center gap-2 shrink-0">
-                            {isPending && (
+                            {isPending && holdMsLeft > 0 && (
                               <>
                                 <button
                                   type="button"

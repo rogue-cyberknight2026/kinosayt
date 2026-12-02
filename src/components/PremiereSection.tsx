@@ -760,8 +760,8 @@ export function PremiereSection() {
                       </button>
                     </div>
                   </div>
-                ) : liveStatus?.status === 'cancelled' ? (
-                  /* CANCELLED */
+                ) : liveStatus?.status === 'cancelled' || (holdLeftMs <= 0 && liveStatus?.status !== 'approved') ? (
+                  /* CANCELLED OR EXPIRED */
                   <div className="bg-[#230B0E] border border-[#DC2626] p-7 text-center space-y-4">
                     <p className="font-display text-2xl text-[#F3ECEA]">
                       Sifariş Ləğv Edildi ({pendingOrder.paymentCode})

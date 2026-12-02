@@ -65,6 +65,7 @@ function getClient(): GoogleGenAI {
   return new GoogleGenAI({
     apiKey,
     httpOptions: {
+      timeout: 12000,
       headers: {
         'User-Agent': 'aistudio-build',
       },
@@ -110,10 +111,24 @@ export function mapGeminiError(err: unknown): ChatApiError {
     );
   }
 
+  if (status === 503 || upper.includes('UNAVAILABLE') || upper.includes('HIGH DEMAND')) {
+    return new ChatApiError(
+      503,
+      'Bələdçi xidməti hazırda yüksək sıxlıq səbəbindən müvəqqəti cavab verə bilmir. Zəhmət olmasa bir neçə saniyə sonra yenidən cəhd edin.',
+    );
+  }
+
   if (status === 404 || upper.includes('NOT_FOUND')) {
     return new ChatApiError(
       404,
       'Seçilmiş Gemini modeli tapılmadı. Zəhmət olmasa biraz sonra yenidən yoxlayın.',
+    );
+  }
+
+  if (upper.includes('TIMEOUT') || upper.includes('ABORT')) {
+    return new ChatApiError(
+      504,
+      'Server cavabı gecikdi. Zəhmət olmasa yenidən cəhd edin.',
     );
   }
 
@@ -123,7 +138,9 @@ export function mapGeminiError(err: unknown): ChatApiError {
   );
 }
 
-function prepareChatSession(rawMessages: unknown, modelName: 'gemini-3.1-flash-lite' | 'gemini-4-hydrogen') {
+type SupportedChatModel = 'gemini-4-hydrogen' | 'gemini-3.1-flash-lite';
+
+function prepareChatSession(rawMessages: unknown, modelName: SupportedChatModel) {
   if (!Array.isArray(rawMessages) || rawMessages.length === 0) {
     throw new ChatApiError(400, 'Mesaj siyahısı boş ola bilməz.');
   }
@@ -164,7 +181,7 @@ function prepareChatSession(rawMessages: unknown, modelName: 'gemini-3.1-flash-l
   const ai = getClient();
   const chat = ai.chats.create({
     model: modelName,
-    history,
+    history: history.length > 0 ? history : undefined,
     config: {
       systemInstruction: FILM_CONCIERGE_SYSTEM_INSTRUCTION,
       thinkingConfig: {
@@ -177,22 +194,78 @@ function prepareChatSession(rawMessages: unknown, modelName: 'gemini-3.1-flash-l
   return { chat, latestMessage: latestTurn.text };
 }
 
-export async function createFilmChatStream(rawMessages: unknown) {
-  const models: Array<'gemini-3.1-flash-lite' | 'gemini-4-hydrogen'> = [
-    'gemini-3.1-flash-lite',
-    'gemini-4-hydrogen',
+async function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`Timeout waiting for ${label} after ${ms}ms`));
+        }, ms);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function* chainFirstChunk(
+  firstChunk: GenerateContentResponse,
+  iterator: AsyncIterator<GenerateContentResponse>,
+): AsyncGenerator<GenerateContentResponse> {
+  yield firstChunk;
+  while (true) {
+    const next = await iterator.next();
+    if (next.done) break;
+    yield next.value;
+  }
+}
+
+export async function createFilmChatStream(
+  rawMessages: unknown,
+): Promise<AsyncIterable<GenerateContentResponse>> {
+  const attempts: Array<{ model: SupportedChatModel; delayBeforeMs: number }> = [
+    { model: 'gemini-3.1-flash-lite', delayBeforeMs: 0 },
+    { model: 'gemini-4-hydrogen', delayBeforeMs: 0 },
+    { model: 'gemini-4-hydrogen', delayBeforeMs: 700 },
   ];
 
   let lastErr: unknown;
-  for (const modelName of models) {
-    const { chat, latestMessage } = prepareChatSession(rawMessages, modelName);
+  for (const attempt of attempts) {
+    if (attempt.delayBeforeMs > 0) {
+      await sleep(attempt.delayBeforeMs);
+    }
+
+    const startedAt = Date.now();
+    const { chat, latestMessage } = prepareChatSession(rawMessages, attempt.model);
     try {
-      return await chat.sendMessageStream({ message: latestMessage });
+      const stream = await withTimeout(
+        chat.sendMessageStream({ message: latestMessage }),
+        8500,
+        `${attempt.model} stream open`,
+      );
+      const iterator = stream[Symbol.asyncIterator]();
+
+      while (true) {
+        const step = await withTimeout(iterator.next(), 8500, `${attempt.model} first token`);
+        if (step.done) {
+          throw new Error(`Empty stream from ${attempt.model}`);
+        }
+        if (step.value?.text) {
+          return chainFirstChunk(step.value, iterator);
+        }
+      }
     } catch (err) {
       lastErr = err;
       const status = getErrorStatusCode(err);
-      console.error(`[filmChat] ${modelName} error (${status}):`, err);
-      if (status !== 503 && status !== 404 && status !== 500) {
+      const elapsed = Date.now() - startedAt;
+      console.error(`[filmChat] ${attempt.model} failed in ${elapsed}ms (${status}):`, err);
+      if (status === 401 || status === 403) {
         throw mapGeminiError(err);
       }
     }

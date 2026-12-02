@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'motion/react';
 import { Play } from 'lucide-react';
 import { filmConfig } from '../config/filmConfig';
@@ -10,6 +10,8 @@ interface TrailerSectionProps {
 
 export function TrailerSection({ onOpenTrailer }: TrailerSectionProps) {
   const containerRef = useRef<HTMLElement | null>(null);
+  const [lensPos, setLensPos] = useState({ x: 50, y: 50 });
+
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ['start end', 'center center'],
@@ -26,7 +28,13 @@ export function TrailerSection({ onOpenTrailer }: TrailerSectionProps) {
       <div aria-hidden="true" className="editorial-divider absolute top-0 inset-x-0" />
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14">
         {/* Quiet Section Heading */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+          className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10"
+        >
           <div>
             <p className="text-[11px] tracking-[0.3em] uppercase text-[#E0485A] mb-3">
               02 · RƏSMİ TİZER
@@ -39,26 +47,41 @@ export function TrailerSection({ onOpenTrailer }: TrailerSectionProps) {
           <p className="font-mono text-[11px] tracking-[0.2em] uppercase text-[#A89C9E] tabular-nums">
             {filmConfig.media.trailerDurationLabel}
           </p>
-        </div>
+        </motion.div>
 
         {/* Scroll-expanded Widescreen Cinema Frame */}
         <motion.div style={{ scale: frameScale, opacity: frameOpacity }}>
           <button
             type="button"
             onClick={() => onOpenTrailer(0)}
+            onPointerMove={(e) => {
+              if (e.pointerType !== 'mouse') return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              setLensPos({
+                x: ((e.clientX - rect.left) / rect.width) * 100,
+                y: ((e.clientY - rect.top) / rect.height) * 100,
+              });
+            }}
             aria-label={`${filmConfig.meta.title} rəsmi treyleri izlə`}
-            className="group relative block w-full aspect-[16/9] sm:aspect-[2.3/1] overflow-hidden bg-[#060405] border border-[#9E1B2B]/50 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0485A]"
+            className="group relative block w-full aspect-[16/9] sm:aspect-[2.3/1] overflow-hidden bg-[#060405] border border-[#9E1B2B]/50 hover:border-[#E0485A]/80 shadow-[0_28px_80px_rgba(0,0,0,0.75)] hover:shadow-[0_30px_90px_rgba(158,27,43,0.35)] text-left cursor-pointer transition-[border-color,box-shadow] duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0485A]"
           >
             <CinemaImage
               src={filmConfig.media.trailerPoster}
               alt={filmConfig.media.trailerPosterAlt}
-              className="w-full h-full object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-[1.04] opacity-85 group-hover:opacity-95"
+              className="w-full h-full object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-[1.045] opacity-85 group-hover:opacity-95"
             />
 
             {/* Measured Vignette & Dynamic Cinema Letterbox */}
             <div
               aria-hidden="true"
               className="absolute inset-0 bg-gradient-to-t from-[#060405]/92 via-[#060405]/25 to-[#060405]/50"
+            />
+            <div
+              aria-hidden="true"
+              style={{
+                background: `radial-gradient(500px circle at ${lensPos.x}% ${lensPos.y}%, rgba(224,72,90,0.2), transparent 68%)`,
+              }}
+              className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
             />
             <div
               aria-hidden="true"
@@ -75,21 +98,26 @@ export function TrailerSection({ onOpenTrailer }: TrailerSectionProps) {
               className="pointer-events-none absolute inset-x-10 top-1/2 -translate-y-1/2 h-px anamorphic-line opacity-0 group-hover:opacity-80 transition-opacity duration-700"
             />
 
-            {/* Minimalist Play Medallion with Signal Ring */}
+            {/* Minimalist Play Medallion with Dual Signal Rings */}
             <div className="absolute inset-0 flex flex-col items-center justify-center p-6">
               <div className="relative flex items-center justify-center">
                 <span
                   aria-hidden="true"
                   className="absolute inset-0 rounded-full border border-[#E0485A]/60 animate-beacon-ring"
                 />
-                <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-[#E0485A]/70 group-hover:border-[#F06A78] bg-[#060405]/75 backdrop-blur-sm flex items-center justify-center transition-all duration-500 group-hover:scale-108 group-hover:shadow-[0_0_40px_rgba(185,28,46,0.55)]">
+                <span
+                  aria-hidden="true"
+                  style={{ animationDelay: '1.1s' }}
+                  className="absolute -inset-2 rounded-full border border-[#E0485A]/30 animate-beacon-ring"
+                />
+                <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-[#E0485A]/70 group-hover:border-[#F06A78] bg-[#060405]/75 backdrop-blur-sm flex items-center justify-center transition-all duration-500 group-hover:scale-110 group-hover:shadow-[0_0_46px_rgba(185,28,46,0.65)]">
                   <Play
-                    className="w-6 h-6 sm:w-7 sm:h-7 text-[#F3ECEA] group-hover:text-[#F06A78] fill-current translate-x-0.5 transition-colors"
+                    className="w-6 h-6 sm:w-7 sm:h-7 text-[#F3ECEA] group-hover:text-[#F06A78] fill-current translate-x-0.5 transition-transform duration-300 group-hover:scale-110"
                     aria-hidden="true"
                   />
                 </div>
               </div>
-              <span className="mt-5 text-[11px] tracking-[0.32em] uppercase text-[#F3ECEA] group-hover:text-[#F06A78] transition-colors">
+              <span className="mt-5 text-[11px] tracking-[0.32em] group-hover:tracking-[0.38em] uppercase text-[#F3ECEA] group-hover:text-[#F06A78] transition-all duration-300">
                 TİZERİ İZLƏ
               </span>
             </div>

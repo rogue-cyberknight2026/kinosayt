@@ -147,16 +147,31 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
         />
         <div aria-hidden="true" className="absolute inset-0 film-grain pointer-events-none" />
 
-        {/* Subtle 35mm Widescreen Cinema Framing Corners */}
-        <div
+        {/* Ambient breathing crimson fog glow */}
+        <motion.div
           aria-hidden="true"
+          animate={{ opacity: [0.35, 0.72, 0.35], scale: [0.97, 1.04, 0.97] }}
+          transition={{ duration: 7.5, repeat: Infinity, ease: 'easeInOut' }}
+          style={{
+            background:
+              'radial-gradient(680px circle at 28% 68%, rgba(158,27,43,0.22), rgba(110,14,24,0.08) 45%, transparent 72%)',
+          }}
+          className="absolute inset-0 pointer-events-none"
+        />
+
+        {/* Subtle 35mm Widescreen Cinema Framing Corners */}
+        <motion.div
+          aria-hidden="true"
+          initial={{ opacity: 0, scale: 1.03 }}
+          animate={introDone ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 1.03 }}
+          transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.25 }}
           className="pointer-events-none hidden md:block absolute inset-x-10 lg:inset-x-14 top-24 bottom-10"
         >
-          <span className="absolute top-0 left-0 w-5 h-5 border-t border-l border-white/15" />
-          <span className="absolute top-0 right-0 w-5 h-5 border-t border-r border-white/15" />
-          <span className="absolute bottom-0 left-0 w-5 h-5 border-b border-l border-[#E0485A]/35" />
-          <span className="absolute bottom-0 right-0 w-5 h-5 border-b border-r border-[#E0485A]/35" />
-        </div>
+          <span className="absolute top-0 left-0 w-6 h-6 border-t border-l border-white/18" />
+          <span className="absolute top-0 right-0 w-6 h-6 border-t border-r border-white/18" />
+          <span className="absolute bottom-0 left-0 w-6 h-6 border-b border-l border-[#E0485A]/45" />
+          <span className="absolute bottom-0 right-0 w-6 h-6 border-b border-r border-[#E0485A]/45" />
+        </motion.div>
       </motion.div>
 
       {/* Hero Cinema Information Hierarchy */}
@@ -394,6 +409,13 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
             className="flex flex-col items-center gap-3 text-[10px] tracking-[0.28em] uppercase text-[#A89C9E] hover:text-[#F06A78] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0485A]"
           >
             <span className="[writing-mode:vertical-rl] rotate-180">AŞAĞI</span>
+            <motion.span
+              aria-hidden="true"
+              animate={{ scaleY: [0.35, 1, 0.35], opacity: [0.35, 0.9, 0.35] }}
+              transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+              style={{ transformOrigin: 'top' }}
+              className="w-px h-8 bg-gradient-to-b from-[#E0485A] to-transparent"
+            />
             <motion.span
               animate={{ y: [0, 5, 0] }}
               transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { motion, useScroll, useSpring } from 'motion/react';
+import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import { Menu, X } from 'lucide-react';
 import { filmConfig } from '../config/filmConfig';
 
@@ -101,12 +101,14 @@ export function Navbar({ introActive }: NavbarProps) {
                 }`}
               >
                 {item.label}
-                <span
-                  aria-hidden="true"
-                  className={`absolute left-0 right-0 -bottom-0.5 h-px bg-[#E0485A] transition-transform duration-500 origin-left ${
-                    isActive ? 'scale-x-100' : 'scale-x-0'
-                  }`}
-                />
+                {isActive && (
+                  <motion.span
+                    layoutId="nav-active-underline"
+                    aria-hidden="true"
+                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                    className="absolute left-0 right-0 -bottom-0.5 h-[1.5px] bg-gradient-to-r from-[#E0485A] via-[#F06A78] to-[#E0485A] shadow-[0_0_10px_rgba(224,72,90,0.65)]"
+                  />
+                )}
               </a>
             );
           })}
@@ -135,32 +137,43 @@ export function Navbar({ introActive }: NavbarProps) {
       </div>
 
       {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden bg-[#0A0506]/98 backdrop-blur-md border-t border-white/10 px-6 py-8">
-          <nav aria-label="Mobil naviqasiya" className="flex flex-col gap-2">
-            {NAV_ITEMS.map((item) => (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  scrollToSection(item.id);
-                }}
-                className="min-h-[44px] flex items-center text-xs tracking-[0.24em] uppercase text-[#F3ECEA] hover:text-[#F06A78] border-b border-white/6 transition-colors"
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            className="lg:hidden bg-[#0A0506]/98 backdrop-blur-md border-t border-white/10 px-6 py-8"
+          >
+            <nav aria-label="Mobil naviqasiya" className="flex flex-col gap-2">
+              {NAV_ITEMS.map((item, idx) => (
+                <motion.a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.25, delay: idx * 0.04 }}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection(item.id);
+                  }}
+                  className="min-h-[44px] flex items-center text-xs tracking-[0.24em] uppercase text-[#F3ECEA] hover:text-[#F06A78] border-b border-white/6 transition-colors"
+                >
+                  {item.label}
+                </motion.a>
+              ))}
+              <button
+                type="button"
+                onClick={() => scrollToSection('premyera')}
+                className="mt-5 min-h-[44px] w-full text-xs tracking-[0.22em] uppercase font-medium text-[#F3ECEA] bg-[#9E1B2B] hover:bg-[#B91C2E] transition-colors cursor-pointer"
               >
-                {item.label}
-              </a>
-            ))}
-            <button
-              type="button"
-              onClick={() => scrollToSection('premyera')}
-              className="mt-5 min-h-[44px] w-full text-xs tracking-[0.22em] uppercase font-medium text-[#F3ECEA] bg-[#9E1B2B] hover:bg-[#B91C2E] transition-colors cursor-pointer"
-            >
-              BİLET AL
-            </button>
-          </nav>
-        </div>
-      )}
+                BİLET AL
+              </button>
+            </nav>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

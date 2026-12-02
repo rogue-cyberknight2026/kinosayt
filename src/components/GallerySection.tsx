@@ -113,24 +113,32 @@ export function GallerySection() {
       <div aria-hidden="true" className="editorial-divider absolute top-0 inset-x-0" />
 
       {/* Subtle Crimson Atmospheric Stage Glow */}
-      <div
+      <motion.div
         aria-hidden="true"
+        animate={{ opacity: [0.65, 1, 0.65], scale: [0.98, 1.03, 0.98] }}
+        transition={{ duration: 8.5, repeat: Infinity, ease: 'easeInOut' }}
         className="pointer-events-none absolute inset-x-0 top-20 h-[560px]"
         style={{
           background:
-            'radial-gradient(620px circle at 50% 48%, rgba(158, 27, 43, 0.18), transparent 72%)',
+            'radial-gradient(620px circle at 50% 48%, rgba(158, 27, 43, 0.2), transparent 72%)',
         }}
       />
 
       <div className="relative z-10 max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14">
-        <div className="mb-12 sm:mb-16">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+          className="mb-12 sm:mb-16"
+        >
           <p className="text-[11px] tracking-[0.3em] uppercase text-[#E0485A] mb-3">
             04 · FİLMDƏN KADRLAR
           </p>
           <h2 className="font-display text-3xl sm:text-5xl font-normal text-[#F3ECEA] text-balance">
             Səhnələrdən Görüntülər
           </h2>
-        </div>
+        </motion.div>
 
         {/* Stacked Swipeable & Auto-Advancing Photo Deck */}
         <div

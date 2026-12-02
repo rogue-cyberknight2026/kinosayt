@@ -81,6 +81,10 @@ export default function App() {
     setTrailerOpen(true);
   }, []);
 
+  const handleRevealStart = useCallback(() => {
+    setIntroDone(true);
+  }, []);
+
   const handleIntroComplete = useCallback(() => {
     try {
       sessionStorage.setItem(INTRO_SESSION_KEY, 'true');
@@ -177,7 +181,11 @@ export default function App() {
     <ErrorBoundary>
       <MotionConfig reducedMotion="user">
         <div className="min-h-screen bg-[#060405] text-[#F3ECEA] selection:bg-[#9E1B2B] selection:text-[#F3ECEA]">
-          <TheatreCurtainIntro isOpen={showIntro} onComplete={handleIntroComplete} />
+          <TheatreCurtainIntro
+            isOpen={showIntro}
+            onRevealStart={handleRevealStart}
+            onComplete={handleIntroComplete}
+          />
 
           <Navbar introActive={showIntro} />
 

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   animate,
   motion,
-  PanInfo,
   useMotionValue,
   useTransform,
 } from 'motion/react';
@@ -32,10 +31,18 @@ export function CastCrewSection() {
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [sheenPos, setSheenPos] = useState({ x: 50, y: 30 });
-  const didDragRef = useRef(false);
-
-  const dragX = useMotionValue(0);
-  const activeRotate = useTransform(dragX, [-220, 0, 220], [-9, 0, 9]);
+  const mobileDragX = useMotionValue(0);
+  const mobileDragRotate = useTransform(mobileDragX, [-220, 0, 220], [-9, 0, 9]);
+  const mobileDidDragRef = useRef(false);
+  const mobileDragSessionRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    startTime: number;
+    active: boolean;
+    abortedForScroll: boolean;
+    target: HTMLElement;
+  } | null>(null);
 
   const desktopDragX = useMotionValue(0);
   const desktopDragRotate = useTransform(desktopDragX, [-260, 0, 260], [-7, 0, 7]);
@@ -51,18 +58,21 @@ export function CastCrewSection() {
   const total = filmConfig.cast.length;
 
   const goToIndex = (nextIdx: number) => {
+    mobileDragX.set(0);
     desktopDragX.set(0);
     setIsFlipped(false);
     setActiveIndex(nextIdx);
   };
 
   const goNext = () => {
+    mobileDragX.set(0);
     desktopDragX.set(0);
     setIsFlipped(false);
     setActiveIndex((prev) => (prev + 1) % total);
   };
 
   const goPrev = () => {
+    mobileDragX.set(0);
     desktopDragX.set(0);
     setIsFlipped(false);
     setActiveIndex((prev) => (prev - 1 + total) % total);
@@ -84,39 +94,95 @@ export function CastCrewSection() {
     if (prefersReduced || isPaused || isDragging || isFlipped) return;
 
     const timer = window.setInterval(() => {
+      mobileDragX.set(0);
       desktopDragX.set(0);
       setIsFlipped(false);
       setActiveIndex((prev) => (prev + 1) % total);
     }, AUTO_ADVANCE_MS);
 
     return () => window.clearInterval(timer);
-  }, [isPaused, isDragging, isFlipped, activeIndex, total, desktopDragX]);
+  }, [isPaused, isDragging, isFlipped, activeIndex, total, mobileDragX, desktopDragX]);
 
-  const handleDragStart = () => {
-    didDragRef.current = false;
-    setIsDragging(true);
+  const handleMobilePointerDown = (
+    e: React.PointerEvent<HTMLButtonElement>,
+    isFront: boolean
+  ) => {
+    if (!isFront) return;
+    mobileDidDragRef.current = false;
+    mobileDragSessionRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startTime: performance.now(),
+      active: false,
+      abortedForScroll: false,
+      target: e.currentTarget,
+    };
   };
 
-  const handleDrag = (_e: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    if (Math.abs(info.offset.x) > 6) {
-      didDragRef.current = true;
+  const handleMobilePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const session = mobileDragSessionRef.current;
+    if (!session || session.pointerId !== e.pointerId || session.abortedForScroll) return;
+
+    const dx = e.clientX - session.startX;
+    const dy = e.clientY - session.startY;
+
+    if (!session.active) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+        session.abortedForScroll = true;
+        return;
+      }
+      if (Math.abs(dx) < 10) return;
+
+      session.active = true;
+      mobileDidDragRef.current = true;
+      setIsDragging(true);
+      try {
+        session.target.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture failure
+      }
     }
+
+    mobileDragX.set(dx);
   };
 
-  const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+  const handleMobilePointerEnd = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const session = mobileDragSessionRef.current;
+    if (!session || session.pointerId !== e.pointerId) return;
+    mobileDragSessionRef.current = null;
+
+    if (!session.active) return;
+
+    try {
+      if (session.target.hasPointerCapture(e.pointerId)) {
+        session.target.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore release failure
+    }
+
+    const dx = e.clientX - session.startX;
+    const dt = Math.max(performance.now() - session.startTime, 16);
+    const vx = (dx / dt) * 1000;
+    const swiped = Math.abs(dx) > 38 || Math.abs(vx) > 200;
+
     setIsDragging(false);
-    const swipedFarEnough = Math.abs(info.offset.x) > 36;
-    const swipedFastEnough = Math.abs(info.velocity.x) > 180;
 
-    if (swipedFarEnough || swipedFastEnough) {
-      if (info.offset.x < 0) goNext();
+    if (swiped) {
+      if (dx < 0) goNext();
       else goPrev();
+    } else {
+      animate(mobileDragX, 0, STACK_SPRING);
     }
-    dragX.set(0);
+
+    window.setTimeout(() => {
+      mobileDidDragRef.current = false;
+    }, 60);
   };
 
   const handleDesktopPointerDown = (
-    e: React.PointerEvent<HTMLDivElement>,
+    e: React.PointerEvent<HTMLButtonElement>,
     isFront: boolean
   ) => {
     if (!isFront || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -131,7 +197,7 @@ export function CastCrewSection() {
   };
 
   const handleDesktopPointerMove = (
-    e: React.PointerEvent<HTMLDivElement>,
+    e: React.PointerEvent<HTMLButtonElement>,
     isFront: boolean,
     cardFlipped: boolean
   ) => {
@@ -162,7 +228,7 @@ export function CastCrewSection() {
     desktopDragX.set(dx);
   };
 
-  const handleDesktopPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handleDesktopPointerEnd = (e: React.PointerEvent<HTMLButtonElement>) => {
     const session = desktopDragSessionRef.current;
     if (!session || session.pointerId !== e.pointerId) return;
     desktopDragSessionRef.current = null;
@@ -201,24 +267,32 @@ export function CastCrewSection() {
       <div aria-hidden="true" className="editorial-divider absolute top-0 inset-x-0" />
 
       {/* Ambient Crimson Cinema Stage Glow behind Portrait Deck */}
-      <div
+      <motion.div
         aria-hidden="true"
+        animate={{ opacity: [0.65, 1, 0.65], scale: [0.98, 1.03, 0.98] }}
+        transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
         className="pointer-events-none absolute inset-x-0 top-24 h-[620px]"
         style={{
           background:
-            'radial-gradient(640px circle at 50% 45%, rgba(158, 27, 43, 0.2), rgba(224, 72, 90, 0.05) 45%, transparent 72%)',
+            'radial-gradient(640px circle at 50% 45%, rgba(158, 27, 43, 0.22), rgba(224, 72, 90, 0.06) 45%, transparent 72%)',
         }}
       />
 
       <div className="relative z-10 max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14">
-        <div className="mb-12 sm:mb-16">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+          className="mb-12 sm:mb-16"
+        >
           <p className="text-[11px] tracking-[0.3em] uppercase text-[#E0485A] mb-3">
             03 · OBRAZLAR VƏ MÜƏLLİF
           </p>
           <h2 className="font-display text-3xl sm:text-5xl font-normal text-[#F3ECEA] text-balance">
             Hekayənin Mərkəzindəki Üzlər
           </h2>
-        </div>
+        </motion.div>
 
         {/* MOBILE: Stacked & Swipeable Quizlet-Flip Deck */}
         <div
@@ -246,8 +320,6 @@ export function CastCrewSection() {
                   key={person.id}
                   style={{
                     zIndex,
-                    x: isFront ? dragX : 0,
-                    rotate: isFront ? activeRotate : 0,
                     transformOrigin: 'bottom center',
                     transformStyle: 'preserve-3d',
                     pointerEvents: stackPos > 2 ? 'none' : 'auto',
@@ -258,32 +330,50 @@ export function CastCrewSection() {
                     opacity: targetOpacity,
                   }}
                   transition={STACK_SPRING}
-                  drag={isFront ? 'x' : false}
-                  dragConstraints={{ left: 0, right: 0 }}
-                  dragElastic={0.9}
-                  onDragStart={isFront ? handleDragStart : undefined}
-                  onDrag={isFront ? handleDrag : undefined}
-                  onDragEnd={isFront ? handleDragEnd : undefined}
-                  whileDrag={isFront ? { scale: 1.02 } : undefined}
-                  onClick={() => {
-                    if (isFront) {
-                      if (!didDragRef.current) {
-                        setIsFlipped((prev) => !prev);
-                      }
-                    } else {
-                      goToIndex(idx);
-                    }
-                  }}
-                  className={`absolute inset-0 ${
-                    isFront ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
-                  }`}
+                  className="absolute inset-0"
                 >
                   <motion.div
-                    animate={{ rotateY: cardFlipped ? 180 : 0 }}
-                    transition={FLIP_SPRING}
-                    style={{ transformStyle: 'preserve-3d' }}
+                    style={{
+                      x: isFront ? mobileDragX : 0,
+                      rotate: isFront ? mobileDragRotate : 0,
+                      transformOrigin: 'bottom center',
+                      transformStyle: 'preserve-3d',
+                    }}
                     className="relative w-full h-full"
                   >
+                    <button
+                      type="button"
+                      tabIndex={isFront ? 0 : -1}
+                      onPointerDown={(e) => handleMobilePointerDown(e, isFront)}
+                      onPointerMove={isFront ? handleMobilePointerMove : undefined}
+                      onPointerUp={isFront ? handleMobilePointerEnd : undefined}
+                      onPointerCancel={isFront ? handleMobilePointerEnd : undefined}
+                      onClick={() => {
+                        if (mobileDidDragRef.current) return;
+                        if (isFront) {
+                          setIsFlipped((prev) => !prev);
+                        } else {
+                          goToIndex(idx);
+                        }
+                      }}
+                      aria-label={
+                        isFront
+                          ? `${person.name} — ${cardFlipped ? 'ön üzü göstər' : 'kartı çevir'}`
+                          : `${person.name} kartını önə gətir`
+                      }
+                      style={{
+                        perspective: '1200px',
+                        transformStyle: 'preserve-3d',
+                        WebkitTapHighlightColor: 'transparent',
+                      }}
+                      className="relative block w-full h-full text-left touch-pan-y select-none cursor-pointer focus-visible:outline-none"
+                    >
+                      <motion.div
+                        animate={{ rotateY: cardFlipped ? 180 : 0 }}
+                        transition={FLIP_SPRING}
+                        style={{ transformStyle: 'preserve-3d' }}
+                        className="relative w-full h-full"
+                      >
                     {/* FRONT FACE (Portrait) */}
                     <div
                       style={{
@@ -376,6 +466,8 @@ export function CastCrewSection() {
                         </span>
                       </div>
                     </div>
+                      </motion.div>
+                    </button>
                   </motion.div>
                 </motion.article>
               );
@@ -470,8 +562,8 @@ export function CastCrewSection() {
                     }}
                     className="relative w-full h-full"
                   >
-                    <div
-                      role="button"
+                    <button
+                      type="button"
                       tabIndex={isFront || isSide ? 0 : -1}
                       onPointerDown={(e) => handleDesktopPointerDown(e, isFront)}
                       onPointerMove={(e) => handleDesktopPointerMove(e, isFront, cardFlipped)}
@@ -485,18 +577,16 @@ export function CastCrewSection() {
                           goToIndex(idx);
                         }
                       }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          if (isFront) setIsFlipped((prev) => !prev);
-                          else goToIndex(idx);
-                        }
-                      }}
                       aria-label={
                         isFront
                           ? `${person.name} — ${cardFlipped ? 'ön üzü göstər' : 'kartı çevir və dosyenı gör'}`
                           : `${person.name} kartını önə gətir`
                       }
+                      style={{
+                        perspective: '1500px',
+                        transformStyle: 'preserve-3d',
+                        WebkitTapHighlightColor: 'transparent',
+                      }}
                       className={`group relative block w-full h-full text-left select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0485A] rounded-[24px] ${
                         isFront ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
                       }`}
@@ -627,7 +717,7 @@ export function CastCrewSection() {
                         </div>
                       </div>
                       </motion.div>
-                    </div>
+                    </button>
                   </motion.div>
                 </motion.div>
               );

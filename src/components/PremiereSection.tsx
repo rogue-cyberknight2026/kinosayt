@@ -335,54 +335,73 @@ export function PremiereSection() {
       <div aria-hidden="true" className="editorial-divider absolute top-0 inset-x-0" />
 
       {/* Atmospheric Crimson Spotlight */}
-      <div
+      <motion.div
         aria-hidden="true"
+        animate={{ opacity: [0.65, 1, 0.65], scale: [0.96, 1.04, 0.96] }}
+        transition={{ duration: 7.5, repeat: Infinity, ease: 'easeInOut' }}
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(680px circle at 50% 42%, rgba(158, 27, 43, 0.25), rgba(224, 72, 90, 0.06) 45%, transparent 72%)',
+            'radial-gradient(680px circle at 50% 42%, rgba(158, 27, 43, 0.28), rgba(224, 72, 90, 0.08) 45%, transparent 72%)',
         }}
       />
 
       <div className="relative z-10 max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14">
         <motion.div
-          initial={{ opacity: 0, y: 22 }}
+          initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}
           transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
           className="max-w-3xl mx-auto text-center"
         >
-          <p className="text-[11px] tracking-[0.32em] uppercase text-[#E0485A] mb-5">
-            05 · {filmConfig.premiere.date} · {filmConfig.premiere.venue}
-          </p>
+          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[#120609]/80 border border-[#E0485A]/30 text-[11px] tracking-[0.28em] uppercase text-[#E0485A] mb-6">
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E0485A] opacity-70" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#F06A78]" />
+            </span>
+            <span>
+              05 · {filmConfig.premiere.date} · {filmConfig.premiere.venue}
+            </span>
+          </div>
 
           <h2 className="font-display italic text-3xl sm:text-5xl font-normal text-[#F3ECEA] text-balance leading-[1.18]">
             “{filmConfig.meta.subTagline}”
           </h2>
 
-          {/* Live Premiere Countdown */}
+          {/* Live Premiere Countdown Cards */}
           <div
             aria-label="Premyeraya qalan vaxt"
-            className="mt-12 grid grid-cols-4 gap-3 sm:gap-6 max-w-xl mx-auto border-y border-white/10 py-7"
+            className="mt-12 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 max-w-2xl mx-auto"
           >
-            {countdownUnits.map((unit) => (
-              <div
+            {countdownUnits.map((unit, idx) => (
+              <motion.div
                 key={unit.label}
-                className="text-center border-r last:border-r-0 border-white/8 px-2"
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.6, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={{ y: -3 }}
+                className="group relative overflow-hidden rounded-2xl bg-[#0D0709]/85 backdrop-blur-sm border border-white/10 hover:border-[#E0485A]/55 py-5 px-3 text-center transition-[border-color,box-shadow] duration-300 hover:shadow-[0_12px_32px_rgba(158,27,43,0.28)]"
               >
-                <p className="font-display text-3xl sm:text-5xl text-[#F3ECEA] tabular-nums">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#E0485A]/50 to-transparent opacity-60 group-hover:opacity-100 transition-opacity"
+                />
+                <p className="font-display text-4xl sm:text-5xl text-[#F3ECEA] tabular-nums">
                   {unit.value}
                 </p>
                 <p className="mt-1.5 font-mono text-[9px] sm:text-[10px] tracking-[0.26em] uppercase text-[#E0485A]">
                   {unit.label}
                 </p>
-              </div>
+              </motion.div>
             ))}
           </div>
 
           <div className="mt-11 flex flex-wrap items-center justify-center gap-4">
-            <button
+            <motion.button
               type="button"
+              whileHover={{ y: -2, scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
               onClick={() => {
                 setModalMode('book');
                 setModalOpen(true);
@@ -395,10 +414,12 @@ export function PremiereSection() {
               />
               <Ticket className="relative w-4 h-4 text-[#F3ECEA]" aria-hidden="true" />
               <span className="relative">{filmConfig.premiere.ctaLabel}</span>
-            </button>
+            </motion.button>
 
-            <button
+            <motion.button
               type="button"
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.98 }}
               onClick={() => {
                 setModalMode('lookup');
                 setModalOpen(true);
@@ -407,7 +428,7 @@ export function PremiereSection() {
             >
               <Search className="w-4 h-4" aria-hidden="true" />
               <span>Sifarişi / Bileti Yoxla</span>
-            </button>
+            </motion.button>
           </div>
         </motion.div>
       </div>

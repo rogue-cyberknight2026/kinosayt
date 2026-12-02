@@ -7,10 +7,10 @@ import {
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   Timestamp,
-  updateDoc,
   where,
   writeBatch,
   type Unsubscribe,
@@ -670,15 +670,51 @@ export async function verifyAndCheckInTicket(
     };
   }
 
+  const ticketRef = doc(db, 'tickets', ticketId);
   const path = `tickets/${ticketId}`;
-  let snap;
+  const cleanStaffName = (staffDisplayName || 'Nəzarətçi').trim().slice(0, 80) || 'Nəzarətçi';
+
+  let txResult:
+    | { kind: 'missing' }
+    | { kind: 'bad_signature' }
+    | { kind: 'cancelled'; ticket: DigitalTicketDoc }
+    | { kind: 'already_used'; ticket: DigitalTicketDoc }
+    | { kind: 'checked_in'; ticket: DigitalTicketDoc };
+
   try {
-    snap = await getDocFromServer(doc(db, 'tickets', ticketId));
+    txResult = await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ticketRef);
+      if (!snap.exists()) {
+        return { kind: 'missing' as const };
+      }
+
+      const ticket = snap.data() as DigitalTicketDoc;
+
+      if (qrToken && ticket.qrToken !== qrToken) {
+        return { kind: 'bad_signature' as const };
+      }
+
+      if (ticket.status === 'cancelled') {
+        return { kind: 'cancelled' as const, ticket };
+      }
+
+      if (ticket.status === 'used') {
+        return { kind: 'already_used' as const, ticket };
+      }
+
+      tx.update(ticketRef, {
+        status: 'used',
+        checkedInAt: serverTimestamp(),
+        checkedInBy: cleanStaffName,
+      });
+
+      return { kind: 'checked_in' as const, ticket };
+    });
   } catch (err) {
-    handleFirestoreError(err, OperationType.GET, path);
+    handleFirestoreError(err, OperationType.UPDATE, path);
   }
 
-  if (!snap.exists()) {
+  if (txResult.kind === 'missing') {
     return {
       verdict: 'invalid',
       title: 'BİLET TAPILMADI — SAXTA QR',
@@ -687,9 +723,7 @@ export async function verifyAndCheckInTicket(
     };
   }
 
-  const ticket = snap.data() as DigitalTicketDoc;
-
-  if (qrToken && ticket.qrToken !== qrToken) {
+  if (txResult.kind === 'bad_signature') {
     return {
       verdict: 'invalid',
       title: 'SAXTA QR İMZASI',
@@ -698,41 +732,40 @@ export async function verifyAndCheckInTicket(
     };
   }
 
-  if (ticket.status === 'cancelled') {
+  if (txResult.kind === 'cancelled') {
     return {
       verdict: 'cancelled',
       title: 'LƏĞV EDİLMİŞ BİLET',
       message: 'Bu bilet admin tərəfindən ləğv edilib. Girişə icazə verilmir.',
-      ticket,
+      ticket: txResult.ticket,
     };
   }
 
-  if (ticket.status === 'used') {
+  if (txResult.kind === 'already_used') {
     return {
       verdict: 'already_used',
       title: 'ARTIQ İSTİFADƏ OLUNUB — BURAXILMASIN!',
       message: 'Bu QR kodla artıq zala giriş edilib. Təkrar giriş qadağandır.',
-      ticket,
-      lastUsedTimeLabel: formatAzeTimestamp(ticket.checkedInAt),
+      ticket: txResult.ticket,
+      lastUsedTimeLabel: formatAzeTimestamp(txResult.ticket.checkedInAt),
     };
   }
 
-  const cleanStaffName = (staffDisplayName || 'Nəzarətçi').trim().slice(0, 80);
+  let updatedTicket: DigitalTicketDoc = {
+    ...txResult.ticket,
+    status: 'used',
+    checkedInAt: Timestamp.now(),
+    checkedInBy: cleanStaffName,
+  };
 
   try {
-    await updateDoc(doc(db, 'tickets', ticketId), {
-      status: 'used',
-      checkedInAt: serverTimestamp(),
-      checkedInBy: cleanStaffName,
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, path);
+    const updatedSnap = await getDocFromServer(ticketRef);
+    if (updatedSnap.exists()) {
+      updatedTicket = updatedSnap.data() as DigitalTicketDoc;
+    }
+  } catch {
+    // Non-fatal: atomic check-in transaction already succeeded on server
   }
-
-  const updatedSnap = await getDocFromServer(doc(db, 'tickets', ticketId));
-  const updatedTicket = updatedSnap.exists()
-    ? (updatedSnap.data() as DigitalTicketDoc)
-    : { ...ticket, status: 'used' as const, checkedInBy: cleanStaffName };
 
   return {
     verdict: 'approved_entry',

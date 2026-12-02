@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
@@ -17,6 +17,8 @@ import {
   Search,
   ShieldAlert,
   Upload,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import {
   auth,
@@ -73,13 +75,25 @@ export function GateScannerModal({
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState('');
   const [isEmbeddedIframe, setIsEmbeddedIframe] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number>(0);
+  const verifyingRef = useRef(false);
+  const staffNameRef = useRef('Nəzarətçi');
+  const soundEnabledRef = useRef(true);
   const lastDecodedRef = useRef<{ payload: string; at: number }>({ payload: '', at: 0 });
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    staffNameRef.current = staffDisplayName || 'Nəzarətçi';
+  }, [staffDisplayName]);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
 
   useEffect(() => {
     try {
@@ -131,14 +145,60 @@ export function GateScannerModal({
     return () => stopCamera();
   }, [isOpen, stopCamera]);
 
+  const playVerdictFeedback = useCallback((verdict: GateScanResult['verdict']) => {
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(verdict === 'approved_entry' ? 70 : [110, 60, 120]);
+      }
+    } catch {
+      // ignore vibration unavailability
+    }
+    if (!soundEnabledRef.current) return;
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = verdict === 'approved_entry' ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(verdict === 'approved_entry' ? 880 : 240, ctx.currentTime);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.19);
+      window.setTimeout(() => {
+        void ctx.close().catch(() => {});
+      }, 260);
+    } catch {
+      // ignore audio context restrictions
+    }
+  }, []);
+
   const handleVerifyPayload = useCallback(
     async (raw: string) => {
-      if (!raw.trim() || scanningBusy) return;
+      if (!raw.trim() || verifyingRef.current) return;
+      verifyingRef.current = true;
       setScanningBusy(true);
       try {
-        const staffName = staffDisplayName || 'Nəzarətçi';
-        const res = await verifyAndCheckInTicket(raw, staffName);
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          window.setTimeout(() => {
+            reject(
+              new Error(
+                'Server cavabı gecikir. İnternet bağlantısını yoxlayıb yenidən skan edin.'
+              )
+            );
+          }, 10000);
+        });
+        const res = await Promise.race([
+          verifyAndCheckInTicket(raw, staffNameRef.current),
+          timeoutPromise,
+        ]);
         setScanResult(res);
+        playVerdictFeedback(res.verdict);
       } catch (err) {
         setScanResult({
           verdict: 'invalid',
@@ -146,11 +206,13 @@ export function GateScannerModal({
           message: err instanceof Error ? err.message : 'Bilet yoxlanılarkən xəta baş verdi.',
           ticket: null,
         });
+        playVerdictFeedback('invalid');
       } finally {
+        verifyingRef.current = false;
         setScanningBusy(false);
       }
     },
-    [scanningBusy, staffDisplayName]
+    [playVerdictFeedback]
   );
 
   const startCamera = async () => {
@@ -166,7 +228,11 @@ export function GateScannerModal({
     try {
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
           audio: false,
         });
       } catch (primaryErr) {
@@ -213,7 +279,7 @@ export function GateScannerModal({
     }
   };
 
-  // Attach MediaStream cleanly once <video> mounts and run QR scanning loop
+  // Attach MediaStream cleanly once <video> mounts and run throttled low-CPU QR loop
   useEffect(() => {
     if (!cameraActive) return;
     const video = videoRef.current;
@@ -234,63 +300,87 @@ export function GateScannerModal({
 
     let cancelled = false;
     let busyFrame = false;
+    let lastScanAt = 0;
+    let frameCounter = 0;
+    let cachedCtx: CanvasRenderingContext2D | null = null;
+    const SCAN_INTERVAL_MS = 140;
 
     const triggerDecoded = (value: string) => {
       const now = Date.now();
       if (
         value !== lastDecodedRef.current.payload ||
-        now - lastDecodedRef.current.at > 3000
+        now - lastDecodedRef.current.at > 2500
       ) {
         lastDecodedRef.current = { payload: value, at: now };
         void handleVerifyPayload(value);
       }
     };
 
-    const scanFrame = async () => {
+    const scanFrame = async (ts: number) => {
       if (cancelled) return;
-      const v = videoRef.current;
-      const canvas = canvasRef.current;
 
-      if (v && canvas && v.readyState >= v.HAVE_CURRENT_DATA && v.videoWidth > 0 && !busyFrame) {
-        busyFrame = true;
-        try {
-          if (detector) {
-            try {
-              const found = await detector.detect(v);
-              if (found.length > 0 && found[0].rawValue) {
-                triggerDecoded(found[0].rawValue);
+      if (ts - lastScanAt >= SCAN_INTERVAL_MS && !busyFrame && !verifyingRef.current) {
+        const v = videoRef.current;
+        const canvas = canvasRef.current;
+
+        if (v && canvas && v.readyState >= v.HAVE_CURRENT_DATA && v.videoWidth > 0) {
+          lastScanAt = ts;
+          busyFrame = true;
+          frameCounter += 1;
+          try {
+            let nativeRan = false;
+            let foundNativeValue = false;
+            if (detector) {
+              try {
+                const found = await detector.detect(v);
+                nativeRan = true;
+                if (found.length > 0 && found[0].rawValue) {
+                  foundNativeValue = true;
+                  triggerDecoded(found[0].rawValue);
+                }
+              } catch {
+                nativeRan = false;
               }
-            } catch {
-              // fallback to jsQR below
             }
-          }
 
-          const ctx = canvas.getContext('2d', { willReadFrequently: true });
-          if (ctx) {
-            canvas.width = v.videoWidth;
-            canvas.height = v.videoHeight;
-            ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
-            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const decoded = jsQR(imageData.data, imageData.width, imageData.height, {
-              inversionAttempts: 'attemptBoth',
-            });
-            if (decoded && decoded.data) {
-              triggerDecoded(decoded.data);
+            if (!nativeRan || (!foundNativeValue && frameCounter % 3 === 0)) {
+              if (!cachedCtx) {
+                cachedCtx = canvas.getContext('2d', { willReadFrequently: true });
+              }
+              if (cachedCtx) {
+                const maxDim = Math.max(v.videoWidth, v.videoHeight);
+                const scale = maxDim > 640 ? 640 / maxDim : 1;
+                const targetW = Math.max(1, Math.round(v.videoWidth * scale));
+                const targetH = Math.max(1, Math.round(v.videoHeight * scale));
+                if (canvas.width !== targetW || canvas.height !== targetH) {
+                  canvas.width = targetW;
+                  canvas.height = targetH;
+                }
+                cachedCtx.drawImage(v, 0, 0, targetW, targetH);
+                const imageData = cachedCtx.getImageData(0, 0, targetW, targetH);
+                const decoded = jsQR(imageData.data, imageData.width, imageData.height, {
+                  inversionAttempts: frameCounter % 5 === 0 ? 'attemptBoth' : 'dontInvert',
+                });
+                if (decoded && decoded.data) {
+                  triggerDecoded(decoded.data);
+                }
+              }
             }
+          } finally {
+            busyFrame = false;
           }
-        } finally {
-          busyFrame = false;
         }
       }
+
       if (!cancelled) {
-        rafRef.current = requestAnimationFrame(() => {
-          void scanFrame();
+        rafRef.current = requestAnimationFrame((nextTs) => {
+          void scanFrame(nextTs);
         });
       }
     };
 
-    rafRef.current = requestAnimationFrame(() => {
-      void scanFrame();
+    rafRef.current = requestAnimationFrame((ts) => {
+      void scanFrame(ts);
     });
 
     return () => {
@@ -306,12 +396,14 @@ export function GateScannerModal({
       reader.onload = () => {
         const img = new Image();
         img.onload = () => {
+          const maxDim = Math.max(img.width, img.height);
+          const scale = maxDim > 1000 ? 1000 / maxDim : 1;
           const canvas = document.createElement('canvas');
-          canvas.width = img.width;
-          canvas.height = img.height;
-          const ctx = canvas.getContext('2d');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
           if (!ctx) return;
-          ctx.drawImage(img, 0, 0);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
           const decoded = jsQR(imageData.data, imageData.width, imageData.height, {
             inversionAttempts: 'attemptBoth',
@@ -378,11 +470,17 @@ export function GateScannerModal({
     }
   };
 
-  if (!isOpen) return null;
+  const { usedCount, validCount, recentUsed } = useMemo(() => {
+    const used = tickets.filter((t) => t.status === 'used');
+    const valid = tickets.filter((t) => t.status === 'valid');
+    return {
+      usedCount: used.length,
+      validCount: valid.length,
+      recentUsed: used.slice(0, 8),
+    };
+  }, [tickets]);
 
-  const usedCount = tickets.filter((t) => t.status === 'used').length;
-  const validCount = tickets.filter((t) => t.status === 'valid').length;
-  const recentUsed = tickets.filter((t) => t.status === 'used').slice(0, 8);
+  if (!isOpen) return null;
 
   return (
     <div
@@ -588,6 +686,20 @@ export function GateScannerModal({
                         <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Şəkildən Oxu</span>
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => setSoundEnabled((v) => !v)}
+                        title={soundEnabled ? 'Səs siqnalını bağla' : 'Səs siqnalını aç'}
+                        aria-label={soundEnabled ? 'Səs siqnalını bağla' : 'Səs siqnalını aç'}
+                        className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center border border-white/15 hover:border-[#E0485A] text-[#A89C9E] hover:text-[#F3ECEA] cursor-pointer"
+                      >
+                        {soundEnabled ? (
+                          <Volume2 className="w-4 h-4 text-[#E0485A]" aria-hidden="true" />
+                        ) : (
+                          <VolumeX className="w-4 h-4" aria-hidden="true" />
+                        )}
+                      </button>
+
                       <input
                         ref={fileInputRef}
                         type="file"
@@ -612,6 +724,13 @@ export function GateScannerModal({
                         aria-hidden="true"
                         className="pointer-events-none absolute inset-10 border-2 border-[#E0485A]/70"
                       />
+                      {scanningBusy && (
+                        <div className="absolute inset-x-0 bottom-3 flex justify-center pointer-events-none">
+                          <span className="px-3 py-1 bg-[#060405]/85 border border-[#E0485A] font-mono text-[11px] uppercase tracking-[0.16em] text-[#F06A78]">
+                            Yoxlanılır...
+                          </span>
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="min-h-[210px] bg-[#0A0507] border border-dashed border-white/12 flex flex-col items-center justify-center p-6 text-center text-xs text-[#A89C9E] space-y-3">

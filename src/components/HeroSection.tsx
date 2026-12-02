@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'motion/react';
-import { ArrowDown, Play, Star } from 'lucide-react';
+import { ArrowDown, Clock, Play, Star } from 'lucide-react';
 import { filmConfig } from '../config/filmConfig';
 import { CinemaImage } from './CinemaImage';
 
@@ -206,48 +206,121 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
             {filmConfig.meta.directorCredit}
           </motion.p>
 
-          {/* Unboxed Screenplay Metadata Strip (Zero-Pill Discipline) */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={introDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
-            transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1], delay: 0.32 }}
-            className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs tracking-[0.12em] uppercase text-[#A89C9E]"
-          >
-            <span className="text-[#F06A78] font-medium">
-              {filmConfig.meta.genres.join(' / ')}
-            </span>
+          {/* Rounded Animated Crimson Metadata Badges */}
+          <div className="mt-5 flex flex-wrap items-center gap-2.5 text-[11px] tracking-[0.16em] uppercase">
+            <motion.span
+              initial={{ opacity: 0, y: 12, scale: 0.92 }}
+              animate={
+                introDone
+                  ? { opacity: 1, y: 0, scale: 1 }
+                  : { opacity: 0, y: 12, scale: 0.92 }
+              }
+              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
+              whileHover={{ y: -2, scale: 1.04 }}
+              whileTap={{ scale: 0.97 }}
+              className="group relative overflow-hidden inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-[#9E1B2B]/30 via-[#18070B]/90 to-[#0D0709]/90 backdrop-blur-md border border-[#E0485A]/50 hover:border-[#F06A78] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_0_20px_rgba(158,27,43,0.22)] hover:shadow-[0_0_26px_rgba(224,72,90,0.42)] text-[#F06A78] font-medium transition-[border-color,box-shadow] duration-300 select-none"
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-[#F06A78]/20 to-transparent"
+              />
+              <span className="relative flex h-2 w-2" aria-hidden="true">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E0485A] opacity-65" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#F06A78]" />
+              </span>
+              <span className="relative">{filmConfig.meta.genres.join(' / ')}</span>
+            </motion.span>
 
-            <span aria-hidden="true" className="text-white/25">
-              ·
-            </span>
-            <span className="font-mono tabular-nums text-[#F3ECEA]/90">
-              {filmConfig.meta.runtimeShort}
-            </span>
+            <motion.span
+              initial={{ opacity: 0, y: 12, scale: 0.92 }}
+              animate={
+                introDone
+                  ? { opacity: 1, y: 0, scale: 1 }
+                  : { opacity: 0, y: 12, scale: 0.92 }
+              }
+              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.38 }}
+              whileHover={{ y: -2, scale: 1.04 }}
+              whileTap={{ scale: 0.97 }}
+              className="group relative overflow-hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0D0709]/85 backdrop-blur-md border border-white/15 hover:border-[#E0485A]/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:shadow-[0_0_22px_rgba(224,72,90,0.25)] font-mono tabular-nums text-[#F3ECEA]/90 transition-[border-color,box-shadow] duration-300 select-none"
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/14 to-transparent"
+              />
+              <Clock
+                className="relative w-3 h-3 text-[#E0485A] transition-transform duration-500 group-hover:rotate-45"
+                aria-hidden="true"
+              />
+              <span className="relative">{filmConfig.meta.runtimeShort}</span>
+            </motion.span>
 
-            <span aria-hidden="true" className="text-white/25">
-              ·
-            </span>
-            <a
+            <motion.a
               href={filmConfig.meta.imdbUrl}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`IMDb ${filmConfig.meta.imdbRating} səhifəsini aç`}
-              className="group inline-flex items-center gap-1.5 font-mono tabular-nums text-[#F3ECEA]/90 hover:text-[#F06A78] underline decoration-[#E0485A]/45 hover:decoration-[#F06A78] underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0485A]"
+              initial={{ opacity: 0, y: 12, scale: 0.92 }}
+              animate={
+                introDone
+                  ? { opacity: 1, y: 0, scale: 1 }
+                  : { opacity: 0, y: 12, scale: 0.92 }
+              }
+              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.46 }}
+              whileHover={{ y: -2, scale: 1.04 }}
+              whileTap={{ scale: 0.97 }}
+              className="group relative overflow-hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0D0709]/85 backdrop-blur-md border border-white/15 hover:border-[#E0485A] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:shadow-[0_0_24px_rgba(224,72,90,0.35)] font-mono tabular-nums text-[#F3ECEA]/90 hover:text-[#F06A78] transition-[border-color,color,box-shadow] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0485A]"
             >
-              <Star
-                className="w-3 h-3 text-[#E0485A] fill-[#E0485A] transition-transform duration-200 group-hover:scale-110"
+              <span
                 aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-[#F06A78]/20 to-transparent"
               />
-              <span>IMDb {filmConfig.meta.imdbRating}</span>
-            </a>
+              <motion.span
+                aria-hidden="true"
+                animate={{ scale: [1, 1.18, 1] }}
+                transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+                className="relative inline-flex"
+              >
+                <Star
+                  className="w-3 h-3 text-[#E0485A] fill-[#E0485A] transition-transform duration-300 group-hover:rotate-12"
+                  aria-hidden="true"
+                />
+              </motion.span>
+              <span className="relative">IMDb {filmConfig.meta.imdbRating}</span>
+            </motion.a>
 
-            <span aria-hidden="true" className="text-white/25">
-              ·
-            </span>
-            <span className="font-mono tabular-nums text-[#F3ECEA]/90">
-              {filmConfig.meta.ageRating}
-            </span>
-          </motion.div>
+            <motion.span
+              initial={{ opacity: 0, y: 12, scale: 0.92 }}
+              animate={
+                introDone
+                  ? {
+                      opacity: 1,
+                      y: 0,
+                      scale: 1,
+                      boxShadow: [
+                        'inset 0 1px 0 rgba(255,255,255,0.08), 0 0 14px rgba(185,28,46,0.18)',
+                        'inset 0 1px 0 rgba(255,255,255,0.08), 0 0 24px rgba(224,72,90,0.38)',
+                        'inset 0 1px 0 rgba(255,255,255,0.08), 0 0 14px rgba(185,28,46,0.18)',
+                      ],
+                    }
+                  : { opacity: 0, y: 12, scale: 0.92 }
+              }
+              transition={{
+                opacity: { duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.54 },
+                y: { duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.54 },
+                scale: { duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.54 },
+                boxShadow: { duration: 3.4, repeat: Infinity, ease: 'easeInOut', delay: 1.1 },
+              }}
+              whileHover={{ y: -2, scale: 1.05 }}
+              whileTap={{ scale: 0.97 }}
+              className="group relative overflow-hidden inline-flex items-center px-4 py-2 rounded-full bg-gradient-to-r from-[#18070B]/95 to-[#0D0709]/90 backdrop-blur-md border border-[#B91C2E]/65 hover:border-[#F06A78] font-mono tabular-nums text-[#F3ECEA] transition-colors duration-300 select-none"
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-[#F06A78]/20 to-transparent"
+              />
+              <span className="relative">{filmConfig.meta.ageRating}</span>
+            </motion.span>
+          </div>
 
           {/* Cover Tagline */}
           <motion.p

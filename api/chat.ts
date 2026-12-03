@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { ChatApiError, createFilmChatStream, mapGeminiError, StreamChunk } from '../server/filmChat.ts';
+import { ChatApiError, createFilmChatStream, mapChatError, StreamChunk } from '../server/filmChat.ts';
 
 interface VercelLikeReq {
   method?: string;
@@ -57,7 +57,7 @@ export default async function handler(req: VercelLikeReq, res: VercelLikeRes) {
     }
     res.end();
   } catch (err) {
-    const mapped = mapGeminiError(err);
+    const mapped = mapChatError(err);
     if (headersSentAsStream) {
       res.write(`data: ${JSON.stringify({ error: mapped.message })}\n\n`);
       res.end();

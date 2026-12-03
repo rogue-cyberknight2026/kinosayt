@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
-import { ChatApiError, createFilmChatStream, mapGeminiError, StreamChunk } from './server/filmChat.ts';
+import { ChatApiError, createFilmChatStream, mapChatError, StreamChunk } from './server/filmChat.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -53,7 +53,7 @@ async function startServer() {
       }
       res.end();
     } catch (err) {
-      const mapped = mapGeminiError(err);
+      const mapped = mapChatError(err);
       if (headersSentAsStream) {
         res.write(`data: ${JSON.stringify({ error: mapped.message })}\n\n`);
         res.end();

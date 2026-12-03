@@ -1,9 +1,12 @@
 /// <reference types="node" />
-import { GenerateContentResponse, GoogleGenAI, ThinkingLevel } from '@google/genai';
 
 export interface ChatTurnInput {
   role: 'user' | 'model';
   text: string;
+}
+
+export interface StreamChunk {
+  text?: string;
 }
 
 export class ChatApiError extends Error {
@@ -14,6 +17,8 @@ export class ChatApiError extends Error {
     this.statusCode = statusCode;
   }
 }
+
+const GROQ_CHAT_COMPLETIONS_URL = 'https://api.groq.com/openai/v1/chat/completions';
 
 const FILM_CONCIERGE_SYSTEM_INSTRUCTION = `Sən «UÇURUM» adlı Azərbaycan psixoloji dram filminin rəsmi saytının film bələdçisisən.
 Cavablarını yalnız aşağıdakı təsdiqlənmiş film məlumatlarına əsaslanaraq ver, uydurma aktyor, tarix və ya detal əlavə etmə.
@@ -54,23 +59,15 @@ PREMYERA VƏ BİLETLƏR:
 - Filmə aid olmayan suallarda nəzakətlə yalnız «UÇURUM» filmi barədə kömək edə bildiyini qeyd et.
 - Final spoyleri vermə.`;
 
-function getClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+function getGroqApiKey(): string {
+  const apiKey = process.env.GROQ_API_KEY?.trim();
   if (!apiKey) {
     throw new ChatApiError(
       500,
-      'Gemini API açarı təyin edilməyib. Settings > Secrets bölməsində GEMINI_API_KEY əlavə edin.',
+      'Groq API açarı təyin edilməyib. Settings > Secrets bölməsində GROQ_API_KEY əlavə edin.',
     );
   }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      timeout: 12000,
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
+  return apiKey;
 }
 
 function getErrorStatusCode(err: unknown): number {
@@ -85,7 +82,7 @@ function getErrorStatusCode(err: unknown): number {
   return 500;
 }
 
-export function mapGeminiError(err: unknown): ChatApiError {
+export function mapChatError(err: unknown): ChatApiError {
   if (err instanceof ChatApiError) return err;
 
   const status = getErrorStatusCode(err);
@@ -93,43 +90,40 @@ export function mapGeminiError(err: unknown): ChatApiError {
   const upper = rawMessage.toUpperCase();
 
   if (
-    status === 403 ||
     status === 401 ||
-    upper.includes('PERMISSION_DENIED') ||
-    upper.includes('API_KEY_INVALID')
+    status === 403 ||
+    upper.includes('INVALID_API_KEY') ||
+    upper.includes('UNAUTHORIZED')
   ) {
     return new ChatApiError(
-      status === 401 ? 401 : 403,
-      'Gemini API açarı etibarsızdır və ya icazəsi yoxdur. Settings > Secrets bölməsindən API açarını yoxlayın.',
+      status === 403 ? 403 : 401,
+      'Groq API açarı etibarsızdır və ya icazəsi yoxdur. Settings > Secrets bölməsindən GROQ_API_KEY açarını yoxlayın.',
     );
   }
 
-  if (status === 429 || upper.includes('RESOURCE_EXHAUSTED')) {
+  if (status === 429 || upper.includes('RATE_LIMIT') || upper.includes('TOO MANY REQUESTS')) {
     return new ChatApiError(
       429,
-      'Sorğu limiti dolub (429). Zəhmət olmasa bir neçə saniyə sonra yenidən cəhd edin.',
+      'Groq sorğu limiti müvəqqəti dolub (429). Zəhmət olmasa bir neçə saniyə sonra yenidən cəhd edin.',
     );
   }
 
-  if (status === 503 || upper.includes('UNAVAILABLE') || upper.includes('HIGH DEMAND')) {
+  if (status === 503 || upper.includes('UNAVAILABLE') || upper.includes('OVERLOADED')) {
     return new ChatApiError(
       503,
       'Bələdçi xidməti hazırda yüksək sıxlıq səbəbindən müvəqqəti cavab verə bilmir. Zəhmət olmasa bir neçə saniyə sonra yenidən cəhd edin.',
     );
   }
 
-  if (status === 404 || upper.includes('NOT_FOUND')) {
+  if (status === 404 || upper.includes('MODEL_NOT_FOUND')) {
     return new ChatApiError(
       404,
-      'Seçilmiş Gemini modeli tapılmadı. Zəhmət olmasa biraz sonra yenidən yoxlayın.',
+      'Seçilmiş Groq modeli tapılmadı. Zəhmət olmasa bir az sonra yenidən yoxlayın.',
     );
   }
 
   if (upper.includes('TIMEOUT') || upper.includes('ABORT')) {
-    return new ChatApiError(
-      504,
-      'Server cavabı gecikdi. Zəhmət olmasa yenidən cəhd edin.',
-    );
+    return new ChatApiError(504, 'Server cavabı gecikdi. Zəhmət olmasa yenidən cəhd edin.');
   }
 
   return new ChatApiError(
@@ -138,9 +132,12 @@ export function mapGeminiError(err: unknown): ChatApiError {
   );
 }
 
-type SupportedChatModel = 'gemini-4-hydrogen' | 'gemini-3.1-flash-lite';
+interface GroqMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string;
+}
 
-function prepareChatSession(rawMessages: unknown, modelName: SupportedChatModel) {
+function buildGroqMessages(rawMessages: unknown): GroqMessage[] {
   if (!Array.isArray(rawMessages) || rawMessages.length === 0) {
     throw new ChatApiError(400, 'Mesaj siyahısı boş ola bilməz.');
   }
@@ -168,56 +165,92 @@ function prepareChatSession(rawMessages: unknown, modelName: SupportedChatModel)
     throw new ChatApiError(400, 'Sonuncu mesaj istifadəçiyə aid olmalıdır.');
   }
 
-  let priorTurns = normalized.slice(0, -1).slice(-12);
-  while (priorTurns.length > 0 && priorTurns[0].role !== 'user') {
-    priorTurns = priorTurns.slice(1);
+  let recentTurns = normalized.slice(-13);
+  while (recentTurns.length > 0 && recentTurns[0].role !== 'user') {
+    recentTurns = recentTurns.slice(1);
   }
 
-  const history = priorTurns.map((turn) => ({
-    role: turn.role,
-    parts: [{ text: turn.text }],
-  }));
-
-  const ai = getClient();
-  const chat = ai.chats.create({
-    model: modelName,
-    history: history.length > 0 ? history : undefined,
-    config: {
-      systemInstruction: FILM_CONCIERGE_SYSTEM_INSTRUCTION,
-      thinkingConfig: {
-        thinkingLevel:
-          modelName === 'gemini-3.1-flash-lite' ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW,
-      },
-    },
-  });
-
-  return { chat, latestMessage: latestTurn.text };
+  return [
+    { role: 'system', content: FILM_CONCIERGE_SYSTEM_INSTRUCTION },
+    ...recentTurns.map((turn) => ({
+      role: (turn.role === 'model' ? 'assistant' : 'user') as 'assistant' | 'user',
+      content: turn.text,
+    })),
+  ];
 }
 
-async function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+async function* parseGroqSseStream(
+  body: ReadableStream<Uint8Array>,
+  signal: AbortSignal,
+): AsyncGenerator<StreamChunk> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
   try {
-    return await Promise.race([
-      promise,
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => {
-          reject(new Error(`Timeout waiting for ${label} after ${ms}ms`));
-        }, ms);
-      }),
-    ]);
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-}
+    while (true) {
+      if (signal.aborted) {
+        throw new Error('Groq stream aborted due to timeout');
+      }
+      const { done, value } = await reader.read();
+      if (done) break;
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line.startsWith('data:')) continue;
+        const payload = line.slice(5).trim();
+        if (!payload || payload === '[DONE]') {
+          if (payload === '[DONE]') return;
+          continue;
+        }
+        try {
+          const parsed = JSON.parse(payload) as {
+            choices?: Array<{ delta?: { content?: string } }>;
+            error?: { message?: string };
+          };
+          if (parsed.error?.message) {
+            throw new ChatApiError(502, parsed.error.message);
+          }
+          const content = parsed.choices?.[0]?.delta?.content;
+          if (content) {
+            yield { text: content };
+          }
+        } catch (err) {
+          if (err instanceof ChatApiError) throw err;
+          // Ignore malformed keepalive fragments
+        }
+      }
+    }
+
+    if (buffer.trim().startsWith('data:')) {
+      const payload = buffer.trim().slice(5).trim();
+      if (payload && payload !== '[DONE]') {
+        try {
+          const parsed = JSON.parse(payload) as {
+            choices?: Array<{ delta?: { content?: string } }>;
+          };
+          const content = parsed.choices?.[0]?.delta?.content;
+          if (content) {
+            yield { text: content };
+          }
+        } catch {
+          // Ignore trailing fragment
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 async function* chainFirstChunk(
-  firstChunk: GenerateContentResponse,
-  iterator: AsyncIterator<GenerateContentResponse>,
-): AsyncGenerator<GenerateContentResponse> {
+  firstChunk: StreamChunk,
+  iterator: AsyncIterator<StreamChunk>,
+): AsyncGenerator<StreamChunk> {
   yield firstChunk;
   while (true) {
     const next = await iterator.next();
@@ -226,52 +259,77 @@ async function* chainFirstChunk(
   }
 }
 
+type GroqChatModel = 'llama-3.3-70b-versatile' | 'llama-3.1-8b-instant';
+
 export async function createFilmChatStream(
   rawMessages: unknown,
-): Promise<AsyncIterable<GenerateContentResponse>> {
-  const attempts: Array<{ model: SupportedChatModel; delayBeforeMs: number }> = [
-    { model: 'gemini-3.1-flash-lite', delayBeforeMs: 0 },
-    { model: 'gemini-4-hydrogen', delayBeforeMs: 0 },
-    { model: 'gemini-4-hydrogen', delayBeforeMs: 700 },
-  ];
+): Promise<AsyncIterable<StreamChunk>> {
+  const apiKey = getGroqApiKey();
+  const messages = buildGroqMessages(rawMessages);
+  const models: GroqChatModel[] = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
 
   let lastErr: unknown;
-  for (const attempt of attempts) {
-    if (attempt.delayBeforeMs > 0) {
-      await sleep(attempt.delayBeforeMs);
-    }
-
+  for (const model of models) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 14000);
     const startedAt = Date.now();
-    const { chat, latestMessage } = prepareChatSession(rawMessages, attempt.model);
+
     try {
-      const stream = await withTimeout(
-        chat.sendMessageStream({ message: latestMessage }),
-        8500,
-        `${attempt.model} stream open`,
-      );
-      const iterator = stream[Symbol.asyncIterator]();
+      const response = await fetch(GROQ_CHAT_COMPLETIONS_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          messages,
+          stream: true,
+          temperature: 0.4,
+          max_completion_tokens: 320,
+        }),
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        const errBody = await response.text().catch(() => '');
+        const err = new ChatApiError(
+          response.status,
+          `Groq HTTP ${response.status}: ${errBody.slice(0, 220)}`,
+        );
+        if (response.status === 401 || response.status === 403) {
+          throw err;
+        }
+        throw err;
+      }
+
+      if (!response.body) {
+        throw new Error(`Empty response body from Groq (${model})`);
+      }
+
+      const streamGen = parseGroqSseStream(response.body, controller.signal);
+      const iterator = streamGen[Symbol.asyncIterator]();
 
       while (true) {
-        const step = await withTimeout(iterator.next(), 8500, `${attempt.model} first token`);
+        const step = await iterator.next();
         if (step.done) {
-          throw new Error(`Empty stream from ${attempt.model}`);
+          throw new Error(`Empty stream from Groq (${model})`);
         }
         if (step.value?.text) {
+          clearTimeout(timeoutId);
           return chainFirstChunk(step.value, iterator);
         }
       }
     } catch (err) {
+      clearTimeout(timeoutId);
       lastErr = err;
       const status = getErrorStatusCode(err);
-      const elapsed = Date.now() - startedAt;
-      console.error(`[filmChat] ${attempt.model} failed in ${elapsed}ms (${status}):`, err);
+      console.error(`[filmChat:groq] ${model} failed in ${Date.now() - startedAt}ms (${status}):`, err);
       if (status === 401 || status === 403) {
-        throw mapGeminiError(err);
+        throw mapChatError(err);
       }
     }
   }
 
-  throw mapGeminiError(lastErr);
+  throw mapChatError(lastErr);
 }
-
-export type StreamChunk = GenerateContentResponse;

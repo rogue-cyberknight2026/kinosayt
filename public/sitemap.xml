@@ -4,33 +4,33 @@
   xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
 >
   <url>
-    <loc>https://ais-pre-lg5cuevdxvpqwex22zbltn-756082628233.europe-west1.run.app/</loc>
+    <loc>https://ucurumfilm.vercel.app/</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://ais-pre-lg5cuevdxvpqwex22zbltn-756082628233.europe-west1.run.app/src/assets/images/ucurum_hero_night_road_1796138996601.jpg</image:loc>
+      <image:loc>https://ucurumfilm.vercel.app/src/assets/images/ucurum_hero_night_road_1796138996601.jpg</image:loc>
       <image:title>UÇURUM — Rəsmi Film Saytı</image:title>
       <image:caption>Kənan Vəliyevin «UÇURUM» psixoloji dram filmi — gecə yolunda Cavid</image:caption>
     </image:image>
     <image:image>
-      <image:loc>https://ais-pre-lg5cuevdxvpqwex22zbltn-756082628233.europe-west1.run.app/src/assets/images/ucurum_trailer_crash_frame_1796138997210.jpg</image:loc>
+      <image:loc>https://ucurumfilm.vercel.app/src/assets/images/ucurum_trailer_crash_frame_1796138997210.jpg</image:loc>
       <image:title>UÇURUM — Rəsmi Tizer Kadrı</image:title>
       <image:caption>Yağışlı gecə döngəsində qırmızı əyləc işıqları</image:caption>
     </image:image>
     <image:image>
-      <image:loc>https://ais-pre-lg5cuevdxvpqwex22zbltn-756082628233.europe-west1.run.app/src/assets/images/ucurum_empty_building_still_1796138997666.jpg</image:loc>
+      <image:loc>https://ucurumfilm.vercel.app/src/assets/images/ucurum_empty_building_still_1796138997666.jpg</image:loc>
       <image:title>UÇURUM — Boş Tikili Səhnəsi</image:title>
       <image:caption>Səhnə 20 · Səndən Sonra</image:caption>
     </image:image>
   </url>
   <url>
-    <loc>https://ais-pre-lg5cuevdxvpqwex22zbltn-756082628233.europe-west1.run.app/bilet</loc>
+    <loc>https://ucurumfilm.vercel.app/bilet</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
     <image:image>
-      <image:loc>https://ais-pre-lg5cuevdxvpqwex22zbltn-756082628233.europe-west1.run.app/src/assets/images/ucurum_hero_night_road_1796138996601.jpg</image:loc>
+      <image:loc>https://ucurumfilm.vercel.app/src/assets/images/ucurum_hero_night_road_1796138996601.jpg</image:loc>
       <image:title>UÇURUM — Onlayn Bilet Rezervasiyası</image:title>
       <image:caption>Şirvan Şəhər Kinoteatrında premyera biletləri</image:caption>
     </image:image>

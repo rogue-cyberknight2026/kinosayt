@@ -10,7 +10,7 @@ import { ChatApiError, createFilmChatStream, mapChatError, StreamChunk } from '.
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const DEFAULT_SEO_ORIGIN = 'https://ais-pre-lg5cuevdxvpqwex22zbltn-756082628233.europe-west1.run.app';
+const DEFAULT_SEO_ORIGIN = 'https://ucurumfilm.vercel.app';
 
 function resolveRequestOrigin(req: express.Request): string {
   const configured = process.env.APP_URL?.trim().replace(/\/+$/, '');

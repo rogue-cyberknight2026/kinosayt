@@ -7,4 +7,4 @@ Disallow: /nezaret
 Disallow: /gate
 Disallow: /api/
 
-Sitemap: https://ais-pre-lg5cuevdxvpqwex22zbltn-756082628233.europe-west1.run.app/sitemap.xml
+Sitemap: https://ucurumfilm.vercel.app/sitemap.xml

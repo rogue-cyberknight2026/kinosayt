@@ -15,13 +15,14 @@ import { Footer } from './components/Footer';
 import { FilmChatbot } from './components/FilmChatbot';
 import { AdminPanelModal } from './components/AdminPanelModal';
 import { GateScannerModal } from './components/GateScannerModal';
+import { TicketBookingPage, type TicketPageMode } from './components/TicketBookingPage';
 import { QrTicketCard } from './components/QrTicketCard';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DigitalTicketDoc, fetchTicketById } from './lib/ticketingService';
 
 const INTRO_SESSION_KEY = 'ucurum_curtain_seen_v1';
 
-type AppRoute = 'home' | 'admin' | 'nezaret';
+type AppRoute = 'home' | 'bilet' | 'admin' | 'nezaret';
 
 function resolveRouteFromLocation(): AppRoute {
   const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
@@ -30,11 +31,24 @@ function resolveRouteFromLocation(): AppRoute {
   if (path === '/nezaret' || path === '/gate' || hash === '#gate' || hash === '#nezaret') {
     return 'nezaret';
   }
+  if (path === '/bilet' || hash === '#bilet') return 'bilet';
   return 'home';
+}
+
+function resolveTicketModeFromLocation(): TicketPageMode {
+  try {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    return tab === 'yoxla' || tab === 'lookup' ? 'lookup' : 'book';
+  } catch {
+    return 'book';
+  }
 }
 
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => resolveRouteFromLocation());
+  const [ticketMode, setTicketMode] = useState<TicketPageMode>(() =>
+    resolveTicketModeFromLocation(),
+  );
   const [showIntro, setShowIntro] = useState<boolean>(() => {
     try {
       const hasTicketParam = new URLSearchParams(window.location.search).has('ticket');
@@ -60,20 +74,45 @@ export default function App() {
   const [publicTicketOpen, setPublicTicketOpen] = useState(false);
   const [publicTicketError, setPublicTicketError] = useState('');
 
-  const navigateTo = useCallback((nextRoute: AppRoute) => {
-    const targetPath =
-      nextRoute === 'admin' ? '/admin' : nextRoute === 'nezaret' ? '/nezaret' : '/';
+  const navigateTo = useCallback((nextRoute: AppRoute, nextTicketMode: TicketPageMode = 'book') => {
+    let targetPath = '/';
+    if (nextRoute === 'admin') targetPath = '/admin';
+    else if (nextRoute === 'nezaret') targetPath = '/nezaret';
+    else if (nextRoute === 'bilet') {
+      targetPath = nextTicketMode === 'lookup' ? '/bilet?tab=yoxla' : '/bilet';
+    }
+
     try {
-      if (window.location.pathname !== targetPath || window.location.hash) {
+      const currentFull = `${window.location.pathname}${window.location.search}`;
+      if (currentFull !== targetPath || window.location.hash) {
         window.history.pushState({}, '', targetPath);
       }
     } catch {
       // ignore history errors
     }
+
+    if (nextRoute === 'bilet') {
+      setTicketMode(nextTicketMode);
+    }
     setRoute(nextRoute);
     if (nextRoute !== 'home') {
       setShowIntro(false);
       setIntroDone(true);
+    }
+    try {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    } catch {
+      window.scrollTo(0, 0);
+    }
+  }, []);
+
+  const handleTicketModeUrlSync = useCallback((mode: TicketPageMode) => {
+    setTicketMode(mode);
+    try {
+      const target = mode === 'lookup' ? '/bilet?tab=yoxla' : '/bilet';
+      window.history.replaceState({}, '', target);
+    } catch {
+      // ignore history errors
     }
   }, []);
 
@@ -120,6 +159,7 @@ export default function App() {
   useEffect(() => {
     const syncRoute = () => {
       setRoute(resolveRouteFromLocation());
+      setTicketMode(resolveTicketModeFromLocation());
     };
     window.addEventListener('popstate', syncRoute);
     window.addEventListener('hashchange', syncRoute);
@@ -178,6 +218,21 @@ export default function App() {
     );
   }
 
+  if (route === 'bilet') {
+    return (
+      <ErrorBoundary>
+        <MotionConfig reducedMotion="user">
+          <TicketBookingPage
+            initialMode={ticketMode}
+            onModeChange={handleTicketModeUrlSync}
+            onClose={() => navigateTo('home')}
+          />
+          <FilmChatbot />
+        </MotionConfig>
+      </ErrorBoundary>
+    );
+  }
+
   return (
     <ErrorBoundary>
       <MotionConfig reducedMotion="user">
@@ -188,16 +243,24 @@ export default function App() {
             onComplete={handleIntroComplete}
           />
 
-          <Navbar introActive={showIntro} trailerOpen={trailerOpen} />
+          <Navbar
+            introActive={showIntro}
+            trailerOpen={trailerOpen}
+            onOpenTicketPage={() => navigateTo('bilet', 'book')}
+          />
 
           <main>
-            <HeroSection introDone={introDone} onWatchTrailer={() => openTrailer(0)} />
+            <HeroSection
+              introDone={introDone}
+              onWatchTrailer={() => openTrailer(0)}
+              onOpenTicketPage={() => navigateTo('bilet', 'book')}
+            />
             <MarqueeRibbon />
             <FilmSynopsisSection />
             <TrailerSection onOpenTrailer={openTrailer} />
             <CastCrewSection />
             <GallerySection />
-            <PremiereSection />
+            <PremiereSection onOpenTicketPage={(m) => navigateTo('bilet', m)} />
           </main>
 
           <Footer />

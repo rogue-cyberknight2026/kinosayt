@@ -15,9 +15,10 @@ const NAV_ITEMS = [
 interface NavbarProps {
   introActive: boolean;
   trailerOpen: boolean;
+  onOpenTicketPage: () => void;
 }
 
-export function Navbar({ introActive, trailerOpen }: NavbarProps) {
+export function Navbar({ introActive, trailerOpen, onOpenTicketPage }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [activeId, setActiveId] = useState<string>('film');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -122,7 +123,7 @@ export function Navbar({ introActive, trailerOpen }: NavbarProps) {
 
           <button
             type="button"
-            onClick={() => scrollToSection('premyera')}
+            onClick={onOpenTicketPage}
             className="hidden sm:inline-flex items-center justify-center min-h-[40px] px-5 py-2 text-[11px] tracking-[0.22em] uppercase font-medium text-[#F06A78] hover:text-[#F3ECEA] border border-[#B91C2E]/60 hover:bg-[#9E1B2B] transition-all duration-300 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0485A]"
           >
             BİLET AL
@@ -169,7 +170,10 @@ export function Navbar({ introActive, trailerOpen }: NavbarProps) {
               ))}
               <button
                 type="button"
-                onClick={() => scrollToSection('premyera')}
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenTicketPage();
+                }}
                 className="mt-5 min-h-[44px] w-full text-xs tracking-[0.22em] uppercase font-medium text-[#F3ECEA] bg-[#9E1B2B] hover:bg-[#B91C2E] transition-colors cursor-pointer"
               >
                 BİLET AL

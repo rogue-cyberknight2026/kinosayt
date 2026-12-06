@@ -1,5 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
-import { motion, useScroll, useTransform } from 'motion/react';
+import { useEffect, useRef } from 'react';
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'motion/react';
 import { ArrowDown, Clock, Play, Star } from 'lucide-react';
 import { filmConfig } from '../config/filmConfig';
 import { CinemaImage } from './CinemaImage';
@@ -7,12 +14,15 @@ import { CinemaImage } from './CinemaImage';
 interface HeroSectionProps {
   introDone: boolean;
   onWatchTrailer: () => void;
+  onOpenTicketPage: () => void;
 }
 
-export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
+export function HeroSection({ introDone, onWatchTrailer, onOpenTicketPage }: HeroSectionProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const dustCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [beamPos, setBeamPos] = useState({ x: 52, y: 48 });
+  const prefersReducedMotionRef = useRef(false);
+  const prevPointerRef = useRef<{ x: number; y: number; at: number } | null>(null);
+  const settleTimerRef = useRef<number | null>(null);
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -21,8 +31,34 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
   const backdropY = useTransform(scrollYProgress, [0, 1], ['0%', '18%']);
   const contentOpacity = useTransform(scrollYProgress, [0, 0.75], [1, 0.2]);
 
+  // Normalized cursor (-1..1) and spotlight percentage (0..100)
+  const rawShiftX = useMotionValue(0);
+  const rawShiftY = useMotionValue(0);
+  const rawTiltX = useMotionValue(0);
+  const rawTiltY = useMotionValue(0);
+  const rawJitterX = useMotionValue(0);
+  const rawJitterY = useMotionValue(0);
+  const rawJitterRot = useMotionValue(0);
+  const beamX = useMotionValue(52);
+  const beamY = useMotionValue(48);
+
+  const shiftX = useSpring(rawShiftX, { stiffness: 150, damping: 18, mass: 0.7 });
+  const shiftY = useSpring(rawShiftY, { stiffness: 150, damping: 18, mass: 0.7 });
+  const tiltX = useSpring(rawTiltX, { stiffness: 160, damping: 20, mass: 0.7 });
+  const tiltY = useSpring(rawTiltY, { stiffness: 160, damping: 20, mass: 0.7 });
+
+  // Underdamped micro-tremor springs so rapid mouse movement sends a tactile shudder through the frame
+  const jitterX = useSpring(rawJitterX, { stiffness: 520, damping: 10, mass: 0.32 });
+  const jitterY = useSpring(rawJitterY, { stiffness: 520, damping: 10, mass: 0.32 });
+  const jitterRot = useSpring(rawJitterRot, { stiffness: 460, damping: 11, mass: 0.35 });
+
+  const combinedX = useTransform([shiftX, jitterX], ([sx, jx]) => (sx as number) + (jx as number));
+  const combinedY = useTransform([shiftY, jitterY], ([sy, jy]) => (sy as number) + (jy as number));
+  const spotlightBackground = useMotionTemplate`radial-gradient(540px circle at ${beamX}% ${beamY}%, rgba(185,28,46,0.22), rgba(110,14,24,0.09) 42%, transparent 72%)`;
+
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    prefersReducedMotionRef.current = prefersReduced;
     if (prefersReduced) return;
 
     const canvas = dustCanvasRef.current;
@@ -72,15 +108,63 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
     return () => {
       cancelAnimationFrame(animId);
       window.removeEventListener('resize', handleResize);
+      if (settleTimerRef.current) window.clearTimeout(settleTimerRef.current);
     };
   }, []);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
     if (e.pointerType !== 'mouse') return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    const y = ((e.clientY - rect.top) / rect.height) * 100;
-    setBeamPos({ x, y });
+    if (!rect.width || !rect.height) return;
+
+    const pctX = ((e.clientX - rect.left) / rect.width) * 100;
+    const pctY = ((e.clientY - rect.top) / rect.height) * 100;
+    beamX.set(pctX);
+    beamY.set(pctY);
+
+    if (prefersReducedMotionRef.current) return;
+
+    const normX = (pctX / 100 - 0.5) * 2; // -1 .. 1
+    const normY = (pctY / 100 - 0.5) * 2; // -1 .. 1
+
+    rawShiftX.set(-normX * 18);
+    rawShiftY.set(-normY * 14);
+    rawTiltY.set(normX * 1.8);
+    rawTiltX.set(-normY * 1.4);
+
+    // Kinetic micro-tremor proportional to pointer speed
+    const now = performance.now();
+    const prev = prevPointerRef.current;
+    if (prev) {
+      const dt = Math.max(8, now - prev.at);
+      const vx = ((e.clientX - prev.x) / dt) * 16;
+      const vy = ((e.clientY - prev.y) / dt) * 16;
+      const clamp = (val: number, max: number) => Math.max(-max, Math.min(max, val));
+      const signFlip = Math.sin(now * 0.08) >= 0 ? 1 : -1;
+
+      rawJitterX.set(clamp(vx * 0.42 + signFlip * Math.min(6, Math.hypot(vx, vy) * 0.18), 11));
+      rawJitterY.set(clamp(vy * 0.42 - signFlip * Math.min(5, Math.hypot(vx, vy) * 0.15), 9));
+      rawJitterRot.set(clamp((vx - vy) * 0.032 * signFlip, 0.75));
+    }
+    prevPointerRef.current = { x: e.clientX, y: e.clientY, at: now };
+
+    if (settleTimerRef.current) window.clearTimeout(settleTimerRef.current);
+    settleTimerRef.current = window.setTimeout(() => {
+      rawJitterX.set(0);
+      rawJitterY.set(0);
+      rawJitterRot.set(0);
+    }, 65);
+  };
+
+  const handlePointerLeave = () => {
+    prevPointerRef.current = null;
+    rawShiftX.set(0);
+    rawShiftY.set(0);
+    rawTiltX.set(0);
+    rawTiltY.set(0);
+    rawJitterX.set(0);
+    rawJitterY.set(0);
+    rawJitterRot.set(0);
   };
 
   const scrollToSection = (id: string) => {
@@ -93,22 +177,37 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
       id="top"
       ref={sectionRef}
       onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
       className="relative min-h-[100svh] w-full overflow-hidden flex items-end pb-14 sm:pb-20 pt-28 bg-[#060405]"
     >
-      {/* Opening Shot Background with scroll parallax & slow anamorphic push */}
-      <motion.div style={{ y: backdropY }} className="absolute inset-0 overflow-hidden">
-        <div
-          className={`w-full h-full transition-transform duration-[2200ms] ease-out ${
-            introDone ? 'scale-100' : 'scale-[1.09]'
-          }`}
+      {/* Opening Shot Background with scroll parallax, mouse depth & reactive tremor */}
+      <motion.div
+        style={{ y: backdropY, perspective: 1200 }}
+        className="absolute inset-0 overflow-hidden"
+      >
+        <motion.div
+          style={{
+            x: combinedX,
+            y: combinedY,
+            rotateX: tiltX,
+            rotateY: tiltY,
+            rotateZ: jitterRot,
+          }}
+          className="w-full h-full scale-[1.07] will-change-transform"
         >
-          <CinemaImage
-            src={filmConfig.media.heroImage}
-            alt={filmConfig.media.heroImageAlt}
-            loading="eager"
-            className="w-full h-full object-cover object-center animate-cinema-push opacity-92"
-          />
-        </div>
+          <div
+            className={`w-full h-full transition-transform duration-[2200ms] ease-out ${
+              introDone ? 'scale-100' : 'scale-[1.09]'
+            }`}
+          >
+            <CinemaImage
+              src={filmConfig.media.heroImage}
+              alt={filmConfig.media.heroImageAlt}
+              loading="eager"
+              className="w-full h-full object-cover object-center animate-cinema-push opacity-92"
+            />
+          </div>
+        </motion.div>
 
         {/* Oncoming night-road headlight haze (crimson brake-light & dark noir atmosphere) */}
         <div
@@ -122,12 +221,10 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
         />
 
         {/* Interactive crimson spotlight following cursor */}
-        <div
+        <motion.div
           aria-hidden="true"
-          style={{
-            background: `radial-gradient(540px circle at ${beamPos.x}% ${beamPos.y}%, rgba(185,28,46,0.18), rgba(110,14,24,0.08) 40%, transparent 70%)`,
-          }}
-          className="absolute inset-0 pointer-events-none transition-[background] duration-300 ease-out"
+          style={{ background: spotlightBackground }}
+          className="absolute inset-0 pointer-events-none"
         />
 
         {/* Measured directional scrims */}
@@ -356,7 +453,7 @@ export function HeroSection({ introDone, onWatchTrailer }: HeroSectionProps) {
           >
             <button
               type="button"
-              onClick={() => scrollToSection('premyera')}
+              onClick={onOpenTicketPage}
               className="group relative overflow-hidden inline-flex items-center justify-center min-h-[48px] px-7 py-3 bg-[#9E1B2B] hover:bg-[#B91C2E] border border-[#E0485A]/45 text-[#F3ECEA] text-[11px] tracking-[0.24em] uppercase font-medium transition-all duration-300 hover:shadow-[0_0_32px_rgba(185,28,46,0.65)] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0485A]"
             >
               <span

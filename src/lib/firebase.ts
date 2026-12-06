@@ -1,4 +1,4 @@
-import { deleteApp, initializeApp } from 'firebase/app';
+import { deleteApp, getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   createUserWithEmailAndPassword,
   getAuth,
@@ -6,14 +6,33 @@ import {
   signOut,
   type UserCredential,
 } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import {
+  doc,
+  getDocFromServer,
+  getFirestore,
+  initializeFirestore,
+  type Firestore,
+} from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 export const INITIAL_ADMIN_EMAIL = 'h3sn.cybersec@gmail.com';
 const SYNTHETIC_DOMAIN = '@ucurum.app';
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+const app: FirebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+
+function createResilientFirestore(firebaseApp: FirebaseApp): Firestore {
+  try {
+    return initializeFirestore(
+      firebaseApp,
+      { experimentalForceLongPolling: true },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(firebaseApp, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+export const db: Firestore = createResilientFirestore(app);
 export const auth = getAuth(app);
 
 export function normalizeAccessCodeInput(codeOrEmail: string): {
@@ -166,11 +185,29 @@ export function handleFirestoreError(
 }
 
 async function testConnection() {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+  if (typeof window === 'undefined') return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+
+  const maxAttempts = 2;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      await getDocFromServer(doc(db, 'test', 'connection'));
+      return;
+    } catch (error) {
+      const msg = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+      const isOfflineOrUnavailable =
+        msg.includes('the client is offline') || msg.includes('unavailable');
+
+      if (!isOfflineOrUnavailable) {
+        return;
+      }
+
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) => window.setTimeout(resolve, 1500));
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      } else {
+        console.error('Please check your Firebase configuration.');
+      }
     }
   }
 }

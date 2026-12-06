@@ -19,6 +19,7 @@ import { TicketBookingPage, type TicketPageMode } from './components/TicketBooki
 import { QrTicketCard } from './components/QrTicketCard';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DigitalTicketDoc, fetchTicketById } from './lib/ticketingService';
+import { syncDocumentSeo } from './lib/seo';
 
 const INTRO_SESSION_KEY = 'ucurum_curtain_seen_v1';
 
@@ -168,6 +169,10 @@ export default function App() {
       window.removeEventListener('hashchange', syncRoute);
     };
   }, []);
+
+  useEffect(() => {
+    syncDocumentSeo(route, ticketMode);
+  }, [route, ticketMode]);
 
   useEffect(() => {
     if (route === 'home' && (showIntro || trailerOpen || publicTicketOpen)) {

@@ -58,12 +58,13 @@ export function getRouteSeoSpec(route: SeoRoute, ticketMode: SeoTicketMode = 'bo
   }
 
   return {
-    title: 'UÇURUM — Rəsmi Film Saytı | Kənan Vəliyev (2027)',
+    title: 'UÇURUM (2027) — Azərbaycan Filmi | Kənan Vəliyev',
     description:
-      'Kənan Vəliyevin «UÇURUM» psixoloji dram filmi (2027). Süjet, treyler, aktyor heyəti və Şirvan Şəhər Kinoteatrına onlayn bilet al.',
+      'Kənan Vəliyevin «UÇURUM» psixoloji dram Azərbaycan filmi (2027). Cavid və Muradın hekayəsi, rəsmi treyler və Şirvan Şəhər Kinoteatrına onlayn bilet al.',
     robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     canonicalPath: '/',
-    keywords: DEFAULT_KEYWORDS,
+    keywords:
+      'UÇURUM, Uçurum filmi, Uçurum Azərbaycan filmi, Ucurum 2027, Ucurum kino, Kənan Vəliyev, Kenan Veliyev Ucurum, psixoloji dram, Şirvan Şəhər Kinoteatrı, Şirvan Klub, Uçurum bilet al, Uçurum treyler, Cavid Murad Nigar',
   };
 }
 
@@ -164,7 +165,15 @@ export function buildStructuredDataGraph(origin: string, route: SeoRoute): Recor
         '@id': `${cleanOrigin}/#movie`,
         url: `${cleanOrigin}/`,
         name: 'UÇURUM',
-        alternateName: ['Ucurum', 'UÇURUM filmi', 'Uçurum 2027'],
+        alternateName: [
+          'Ucurum',
+          'UÇURUM filmi',
+          'UÇURUM Azərbaycan filmi',
+          'Ucurum 2027',
+          'Ucurum Kenan Veliyev',
+        ],
+        disambiguatingDescription:
+          'Kənan Vəliyevin ssenarisi əsasında 2027-ci ildə çəkilmiş orijinal Azərbaycan psixoloji dram filmi.',
         description: `${filmConfig.story.headline} ${filmConfig.story.hookCopy}`,
         genre: ['Psixoloji dram', 'Dram'],
         inLanguage: 'az',
@@ -192,7 +201,6 @@ export function buildStructuredDataGraph(origin: string, route: SeoRoute): Recor
           })),
         image: [heroImageUrl, trailerPosterUrl],
         thumbnailUrl: trailerPosterUrl,
-        sameAs: [filmConfig.meta.imdbUrl],
       },
       {
         '@type': 'BreadcrumbList',

@@ -35,9 +35,9 @@ function injectRouteSeoIntoHtml(html: string, req: express.Request): string {
   const origin = resolveRequestOrigin(req);
   const reqPath = req.path.replace(/\/+$/, '').toLowerCase() || '/';
 
-  let title = 'UÇURUM — Rəsmi Film Saytı | Kənan Vəliyev (2027)';
+  let title = 'UÇURUM (2027) — Azərbaycan Filmi | Kənan Vəliyev';
   let description =
-    'Kənan Vəliyevin «UÇURUM» psixoloji dram filmi (2027). Süjet, treyler, aktyor heyəti və Şirvan Şəhər Kinoteatrına onlayn bilet al.';
+    'Kənan Vəliyevin «UÇURUM» psixoloji dram Azərbaycan filmi (2027). Cavid və Muradın hekayəsi, rəsmi treyler və Şirvan Şəhər Kinoteatrına onlayn bilet al.';
   let robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
   let canonicalPath = '/';
 

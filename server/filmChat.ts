@@ -221,7 +221,6 @@ async function* parseGroqSseStream(
           }
         } catch (err) {
           if (err instanceof ChatApiError) throw err;
-          // Ignore malformed keepalive fragments
         }
       }
     }
@@ -259,48 +258,54 @@ async function* chainFirstChunk(
   }
 }
 
-type GroqChatModel = 'llama-3.3-70b-versatile' | 'llama-3.1-8b-instant';
+const GROQ_CHAT_MODELS = [
+  'openai/gpt-oss-120b',
+  'openai/gpt-oss-20b',
+  'qwen/qwen3.8-27b',
+  'llama-3.3-70b-versatile',
+  'llama-3.1-8b-instant',
+] as const;
 
 export async function createFilmChatStream(
   rawMessages: unknown,
 ): Promise<AsyncIterable<StreamChunk>> {
   const apiKey = getGroqApiKey();
   const messages = buildGroqMessages(rawMessages);
-  const models: GroqChatModel[] = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
 
   let lastErr: unknown;
-  for (const model of models) {
+  for (const model of GROQ_CHAT_MODELS) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 14000);
     const startedAt = Date.now();
 
     try {
+      const bodyPayload: Record<string, unknown> = {
+        model,
+        messages,
+        stream: true,
+        temperature: 0.4,
+        max_completion_tokens: 800,
+      };
+      if (model.startsWith('openai/gpt-oss')) {
+        bodyPayload.reasoning_effort = 'low';
+      }
+
       const response = await fetch(GROQ_CHAT_COMPLETIONS_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey}`,
         },
-        body: JSON.stringify({
-          model,
-          messages,
-          stream: true,
-          temperature: 0.4,
-          max_completion_tokens: 320,
-        }),
+        body: JSON.stringify(bodyPayload),
         signal: controller.signal,
       });
 
       if (!response.ok) {
         const errBody = await response.text().catch(() => '');
-        const err = new ChatApiError(
+        throw new ChatApiError(
           response.status,
           `Groq HTTP ${response.status}: ${errBody.slice(0, 220)}`,
         );
-        if (response.status === 401 || response.status === 403) {
-          throw err;
-        }
-        throw err;
       }
 
       if (!response.body) {
